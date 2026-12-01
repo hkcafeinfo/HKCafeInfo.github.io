@@ -18,7 +18,10 @@
     catch { return ""; }
   }
   function staffTerm(shop) { return shop === "Itotsuki Cafe" ? "店員" : "女僕"; }
-  function roleLabel(shop, role) { return shop === "Itotsuki Cafe" ? String(role).replace(/女僕/g, "店員") : role; }
+  function roleLabel(shop, role) {
+    const label = String(role || "").trim() || "職稱未註明";
+    return shop === "Itotsuki Cafe" ? label.replace(/女僕/g, "店員") : label;
+  }
   function displayName(name) { return String(name || "").replace(/ ⟦@[^⟧]+⟧$/u, ""); }
   function primaryInstagramAccount(info, accounts = []) {
     const normalize = value => String(value || '').trim().replace(/^https?:\/\/(?:www\.)?instagram\.com\//i, '').replace(/^@+/, '').split(/[/?#]/)[0].toLowerCase();

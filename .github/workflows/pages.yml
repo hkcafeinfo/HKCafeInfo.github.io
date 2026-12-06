@@ -27,13 +27,20 @@ jobs:
       - name: Prepare public site
         run: |
           mkdir -p _site/data _site/web
-          cp index.html _site/index.html
+          src=.
+          if [ -f deploy/index.html ]; then src=deploy; fi
+          cp "$src/index.html" _site/index.html
           cp data/roster-index.js _site/data/roster-index.js
           cp -R data/roster-parts _site/data/
           cp -R data/profile_images data/event_images _site/data/
           if [ -d data/cancellation_images ]; then cp -R data/cancellation_images _site/data/; fi
           if [ -d data/story_evidence ]; then cp -R data/story_evidence _site/data/; fi
-          cp web/app.js web/shared.js web/matrix.js web/loading.js web/style.css web/closed_illustration.png web/hybrid.js web/hybrid.css web/hybrid-data.js web/theme.js web/theme.css _site/web/
+          cp "$src"/web/app.js "$src"/web/shared.js "$src"/web/matrix.js "$src"/web/loading.js "$src"/web/style.css "$src"/web/closed_illustration.png "$src"/web/hybrid.js "$src"/web/hybrid.css "$src"/web/theme.js "$src"/web/theme.css _site/web/
+          if [ -f "$src/web/hybrid-data.js" ]; then
+            cp "$src/web/hybrid-data.js" _site/web/
+          else
+            python3 -c 'from deploy.tools.hybrid_public_data import build_hybrid_data; build_hybrid_data("_site")'
+          fi
       - name: Upload site artifact
         uses: actions/upload-pages-artifact@v3
         with:

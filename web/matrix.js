@@ -96,29 +96,38 @@
       if (bottom <= top + 50) return;
       const rows = [...matrix.querySelectorAll(".matrix-row:not(.matrix-header)")];
       const current = rows.findIndex(row => row.getBoundingClientRect().bottom > top + 8);
-      if (current < 0 || current >= rows.length - 1) return;
+      if (current < 0) return;
       const bounds = rows[current].getBoundingClientRect();
-      // Arm only at the START of a new gesture, after the current row's footer
-      // is already visible. A long row reaching its bottom mid-swipe stays native.
-      if (bounds.top > top + 24 || bounds.bottom > bottom + 2) return;
+      // Only arm at the start of a gesture when one of the row boundaries is
+      // already visible. Swiping inside a tall row keeps native scrolling.
+      const next = current < rows.length - 1 && bounds.top <= top + 24 && bounds.bottom <= bottom + 2
+        ? rows[current + 1] : null;
+      const previous = current > 0 && bounds.top >= top - 2 && bounds.top <= top + 24
+        ? rows[current - 1] : null;
+      if (!next && !previous) return;
       const touch = event.touches[0];
-      gesture = { x: touch.clientX, y: touch.clientY, next: rows[current + 1], captured: false, advanced: false };
+      gesture = { x: touch.clientX, y: touch.clientY, next, previous, direction: 0, captured: false, advanced: false };
     }, { passive: true });
     viewport.addEventListener("touchmove", event => {
       if (!gesture) return;
       if (!enabled() || event.touches.length !== 1) { gesture = null; return; }
       const dx = Math.abs(event.touches[0].clientX - gesture.x);
       const dy = gesture.y - event.touches[0].clientY;
-      if (!gesture.captured && (dy < -4 || dx > 8 && dx >= Math.abs(dy))) { gesture = null; return; }
-      if (gesture.captured || dy > 0 && dy > dx * 1.4) {
+      if (!gesture.captured && (dx > 8 && dx >= Math.abs(dy) || dy > 4 && !gesture.next || dy < -4 && !gesture.previous)) { gesture = null; return; }
+      const direction = gesture.captured ? gesture.direction : dy > 0 && dy > dx * 1.4 ? 1 : dy < 0 && -dy > dx * 1.4 ? -1 : 0;
+      if (direction) {
         // Cancel native momentum for this one gesture; never intercept horizontal
         // date scrolling, pinch zoom, or an ordinary swipe through a tall row.
         if (!event.cancelable) { gesture = null; return; }
         event.preventDefault();
         gesture.captured = true;
-        if (!gesture.advanced && dy >= 8 && gesture.next.isConnected) {
-          const target = window.scrollY + gesture.next.getBoundingClientRect().top - contentTop();
-          if (target > window.scrollY + 2) {
+        gesture.direction = direction;
+        const targetRow = direction > 0 ? gesture.next : gesture.previous;
+        if (!gesture.advanced && Math.abs(dy) >= 8 && targetRow?.isConnected) {
+          const target = window.scrollY + (direction > 0
+            ? targetRow.getBoundingClientRect().top - contentTop()
+            : targetRow.getBoundingClientRect().bottom - contentBottom());
+          if (direction > 0 ? target > window.scrollY + 2 : target < window.scrollY - 2) {
             gesture.advanced = true;
             window.scrollTo({ top: target, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "instant" : "smooth" });
           }

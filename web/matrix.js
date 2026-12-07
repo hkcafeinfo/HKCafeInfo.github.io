@@ -20,19 +20,19 @@
     return;
   }
   const rosterDates = HKCIData.dates();
+  const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone || "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   // Keep calendar days with no published roster visible as empty columns. This
   // makes gaps such as 6/11 explicit instead of making the table look incomplete.
   const dates = rosterDates.length ? (() => {
     const result = [];
-    const cursor = new Date(`${rosterDates[0]}T12:00:00Z`);
-    const end = new Date(`${rosterDates.at(-1)}T12:00:00Z`);
+    const cursor = new Date(`${rosterDates[0] < today ? rosterDates[0] : today}T12:00:00Z`);
+    const end = new Date(`${rosterDates.at(-1) > today ? rosterDates.at(-1) : today}T12:00:00Z`);
     while (cursor <= end) {
       result.push(cursor.toISOString().slice(0, 10));
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return result;
   })() : [];
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone || "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
   const isReload = new URLSearchParams(location.search).get("reset") !== "1" && performance.getEntriesByType("navigation")[0]?.type === "reload";
   const saved = (() => { if (!isReload) return {}; try { return JSON.parse(sessionStorage.getItem("hkcafeinfo-matrix-v1") || "{}"); } catch { return {}; } })();
   const state = { across: saved.across === "shops" ? "shops" : "dates", range: saved.range === "future" ? "future" : "all", search: saved.search || "", person: saved.person || null, focusTarget: null };
@@ -310,7 +310,11 @@
         const sources = HKCI.rosterSourceLinks(shift);
         if (sources) foot.append(sources);
         node.append(foot);
-      } else { node.classList.add("matrix-cell-empty"); node.append(make("span", "matrix-empty-copy", "—")); }
+      } else {
+        node.classList.add("matrix-cell-empty");
+        if (!shift.private_booking_notice) node.append(make("span", "matrix-empty-copy", "—"));
+      }
+      if (shift.private_booking_notice) node.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     } else if (unresolved && !state.search) {
       node.classList.add("matrix-cell-pending");
       node.append(make("strong", "matrix-status", "待核對名單"), make("p", "matrix-status-copy", unresolved.reason));
@@ -321,7 +325,7 @@
       const closed = HKCI.closedForDisplay(shop, date, shift);
       const dated = HKCI.dateNotice(shop, date);
       if (closed) node.append(HKCI.closedNotice(shop));
-      else if (dated) node.append(HKCI.dateNoticeView(dated));
+      else if (dated) node.append(HKCI.dateNoticesView(shop, date));
       else node.append(make("span", "matrix-empty-symbol", "—"), make("span", "matrix-empty-copy", HKCI.missingRosterText(date)));
       if (shop.notice && !closed && !dated) {
         node.title = shop.notice;
@@ -410,7 +414,7 @@
     $("person-back").hidden = !personMode;
     fitControls(true);
     const { shownDates, shops: selectedShops } = visible();
-    if (!personMode && shownDates.length > 90 && selectedShops.length) {
+    if (!personMode && shownDates.length > 45 && selectedShops.length) {
       await renderProgressive(shownDates, selectedShops, previousScroll, valid, position);
       return;
     }

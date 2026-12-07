@@ -444,6 +444,12 @@
   }
   function dateNoticeView(item) {
     const node = document.createElement("div");
+    if (item.title === "訂場活動告示") {
+      node.className = "private-booking-callout";
+      node.setAttribute("role", "note");
+      node.textContent = item.detail || "";
+      return node;
+    }
     node.className = "dated-roster-notice";
     for (const text of [item.title, item.detail]) {
       const line = document.createElement("div");
@@ -461,6 +467,25 @@
         node.append(link);
       }
     } catch { /* optional source */ }
+    return node;
+  }
+  function privateBookingNoticeView(text) {
+    const node = document.createElement("div");
+    node.className = "private-booking-callout";
+    node.setAttribute("role", "note");
+    node.textContent = text || "";
+    return node;
+  }
+  function dateNoticesView(shop, date) {
+    const node = document.createElement("div");
+    node.className = "date-notices-stack";
+    const items = (shop.date_notices || []).filter(item => item.date === date &&
+      !/^(?:營業時間|活動時間|治療時間)$/.test(item.title || ""));
+    for (const item of items) node.append(dateNoticeView(item));
+    if (!node.childElementCount) {
+      const item = dateNotice(shop, date);
+      if (item) node.append(dateNoticeView(item));
+    }
     return node;
   }
   function closed(shop, date) {
@@ -804,5 +829,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

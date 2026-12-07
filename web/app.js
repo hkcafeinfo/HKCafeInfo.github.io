@@ -228,11 +228,12 @@
       }
     }
     if (shift.notes && !shift.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) element.append(make("p", "card-note", shift.notes));
+    if (shift.private_booking_notice) element.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     const foot = make("div", "card-foot");
-    foot.append(make("span", "headcount", count === kitchenCount ? `${count} 位廚房職` : `${count - kitchenCount} 位${HKCI.staffTerm(shop.shop)}`));
+    if (count) foot.append(make("span", "headcount", count === kitchenCount ? `${count} 位廚房職` : `${count - kitchenCount} 位${HKCI.staffTerm(shop.shop)}`));
     const sources = HKCI.rosterSourceLinks(shift);
     if (sources) foot.append(sources);
-    element.append(foot);
+    if (foot.childElementCount) element.append(foot);
     window.Hybrid?.decorateCard(element, shop, shift);
     return { element, count };
   }
@@ -258,7 +259,7 @@
     const closed = HKCI.closedForDisplay(shop, date, shift);
     const dated = HKCI.dateNotice(shop, date);
     element.append(make("span", "missing-icon", shop.notice ? "!" : "·"), make("h3", "shop-name", shop.shop),
-      closed ? HKCI.closedNotice(shop) : dated ? HKCI.dateNoticeView(dated) : make("p", "missing-copy", HKCI.missingRosterText(date)));
+      closed ? HKCI.closedNotice(shop) : dated ? HKCI.dateNoticesView(shop, date) : make("p", "missing-copy", HKCI.missingRosterText(date)));
     if (shop.notice && !closed && !dated) { const link = sourceLink(shop); if (link) element.append(link); }
     return element;
   }
@@ -295,7 +296,7 @@
         const unresolved = (shop.unresolved || []).find((item) => item.date === date);
         if (shift) {
           const result = card(shop, shift, date);
-          if (result.count) { grid.append(result.element); if (!data.schedule) { cards++; people += result.count; } }
+          if (result.count || shift.private_booking_notice) { grid.append(result.element); if (!data.schedule) { cards++; people += result.count; } }
         } else if (!search && unresolved) { grid.append(unresolvedCard(shop, unresolved, date)); if (!data.schedule) cards++; }
         else if (!search && (selectedDate !== "all" || HKCI.dateNotice(shop, date))) { grid.append(missingCard(shop, date)); if (!data.schedule) cards++; }
       }

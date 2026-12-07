@@ -407,6 +407,9 @@ body[data-view="shops"] .content-main .view-controls>.view-switch{grid-column:3;
 }
 
 .dated-roster-notice{text-align:center;color:var(--ui-muted);line-height:1.7;font-size:15px}.dated-roster-notice a{display:block;margin-top:12px;font-size:11px;color:var(--ui-primary);text-decoration:none}.missing-card:has(.dated-roster-notice) .missing-icon{display:none}
+.private-booking-callout{box-sizing:border-box;width:100%;margin:10px 0;padding:10px 12px;border:1px solid #b88635;border-radius:8px;background:#fff5d9;color:#493514;text-align:center;line-height:1.55;font-size:13px}
+.matrix-cell-roster .private-booking-callout,.matrix-cell-empty .private-booking-callout{margin:6px 0 0;padding:6px 7px;font-size:10px;line-height:1.35}
+.date-notices-stack{display:flex;flex-direction:column;gap:8px;width:100%}
 
 /* Shared control alignment and content-sized person names. */
 .content-main .view-controls>.sidebar-toggle,

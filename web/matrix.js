@@ -923,10 +923,14 @@
   window.addEventListener("hkcafeinfo:view-change", () => { if ($("matrix-view").hidden) stopProgressive(); updateSticky(); });
   window.addEventListener("hkcafeinfo:reset-view", () => {
     state.search = ""; state.person = null; state.range = "all"; state.across = "dates";
+    focusTodayOnNextRender = true;
     $("name-search").value = "";
     $("dates-across").classList.add("active"); $("dates-across").setAttribute("aria-pressed", "true");
     $("shops-across").classList.remove("active"); $("shops-across").setAttribute("aria-pressed", "false");
-    viewport.scrollLeft = 0; persist(); render();
+    persist();
+    // The view switch follows this reset synchronously. Render after the
+    // matrix becomes visible so its date columns can be aligned to today.
+    requestAnimationFrame(render);
   });
   $("dates-across").addEventListener("click", () => setAcross("dates"));
   $("shops-across").addEventListener("click", () => setAcross("shops"));

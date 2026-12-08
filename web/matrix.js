@@ -123,7 +123,7 @@
         gesture.captured = true;
         gesture.direction = direction;
         const targetRow = direction > 0 ? gesture.next : gesture.previous;
-        if (!gesture.advanced && Math.abs(dy) >= 8 && targetRow?.isConnected) {
+        if (!gesture.advanced && direction * dy >= 8 && targetRow?.isConnected) {
           const target = window.scrollY + (direction > 0
             ? targetRow.getBoundingClientRect().top - contentTop()
             : targetRow.getBoundingClientRect().bottom - contentBottom());

@@ -516,6 +516,8 @@
             if (!shift) return;
         const result = card(shop, shift, shift.date).element;
         result.classList.add("event-calendar-card");
+        const bookingNotice = result.querySelector(".private-booking-callout");
+        if (bookingNotice) result.append(bookingNotice);
         result.querySelector(".card-date")?.remove();
         const head = result.querySelector(".card-head");
         const hours = head.querySelector(".time-badge");

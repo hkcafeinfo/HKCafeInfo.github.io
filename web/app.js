@@ -191,6 +191,7 @@
     if (shop.address) titleText.append(HKCI.addressLink(shop, "shop-address"));
     title.append(titleText);
     head.append(title, make("span", "time-badge", shift.hours || "時間未註明"));
+    if (shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
     if (shift.event_name) element.append(make("div", "event-name", shift.event_name));
@@ -228,7 +229,6 @@
       }
     }
     if (shift.notes && !shift.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) element.append(make("p", "card-note", shift.notes));
-    if (shift.private_booking_notice) element.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     const foot = make("div", "card-foot");
     if (count) foot.append(make("span", "headcount", count === kitchenCount ? `${count} 位廚房職` : `${count - kitchenCount} 位${HKCI.staffTerm(shop.shop)}`));
     const sources = HKCI.rosterSourceLinks(shift);

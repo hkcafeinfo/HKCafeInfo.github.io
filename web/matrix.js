@@ -311,6 +311,7 @@
         node.append(group);
         }
       }
+      if (shift.private_booking_notice) node.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
       if (count) {
         node.classList.add("matrix-cell-roster");
         if (shift.notes && !shift.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) node.append(make("p", "matrix-note", shift.notes));
@@ -323,7 +324,6 @@
         node.classList.add("matrix-cell-empty");
         if (!shift.private_booking_notice) node.append(make("span", "matrix-empty-copy", "—"));
       }
-      if (shift.private_booking_notice) node.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     } else if (unresolved && !state.search) {
       node.classList.add("matrix-cell-pending");
       node.append(make("strong", "matrix-status", "待核對名單"), make("p", "matrix-status-copy", unresolved.reason));

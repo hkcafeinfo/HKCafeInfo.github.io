@@ -540,7 +540,7 @@
         if (fee) {
           const feeNode = make("span", "event-footer-fee");
           const clauses = fee.split("｜").map(text => text.trim()).filter(Boolean);
-          clauses.forEach((clause, index) => feeNode.append(make("span", "event-footer-fee-clause", clause + (index < clauses.length - 1 ? "｜" : ""))));
+          clauses.forEach(clause => feeNode.append(make("span", "event-footer-fee-clause", clause)));
           times.after(feeNode);
         }
         const source = foot.querySelector("a");

@@ -190,7 +190,14 @@
     if (shopUrl) { const ig = make("a", "shop-ig", HKCI.handle(shopUrl)); ig.href = shopUrl; ig.target = "_blank"; ig.rel = "noopener noreferrer"; titleText.append(ig); }
     if (shop.address) titleText.append(HKCI.addressLink(shop, "shop-address"));
     title.append(titleText);
-    head.append(title, make("span", "time-badge", shift.hours || "時間未註明"));
+    const timeBadge = make("span", "time-badge");
+    const slotPattern = /([ABＡＢ上下])\s*場[：:\s]*([0-2]?\d)[：:]?(\d{2})\s*[-–—至]\s*([0-2]?\d)[：:]?(\d{2})/g;
+    const slotMatches = [...new Map([...`${shift.hours || ""} ${shift.notes || ""}`.matchAll(slotPattern)]
+      .map(match => [`${match[1]}:${match[2]}:${match[3]}:${match[4]}:${match[5]}`, match])).values()];
+    if (slotMatches.length > 1) {
+      for (const match of slotMatches) timeBadge.append(make("span", null, `${match[1]}場：${match[2].padStart(2, "0")}:${match[3]}–${match[4].padStart(2, "0")}:${match[5]}`));
+    } else timeBadge.textContent = shift.hours || "時間未註明";
+    head.append(title, timeBadge);
     if (shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
@@ -523,26 +530,32 @@
         const hours = head.querySelector(".time-badge");
         const foot = result.querySelector(".card-foot");
         foot.querySelector(".headcount")?.remove();
+        const details = make("div", "event-card-details");
         const times = make("div", "event-footer-times");
         const sessionPattern = /([ABＡＢ上下])\s*場[：:\s]*([0-2]?\d)[：:]?(\d{2})\s*[-–—至]\s*([0-2]?\d)[：:]?(\d{2})/g;
         const sessions = [...new Map([...`${shift.hours || ""} ${shift.notes || ""}`.matchAll(sessionPattern)]
           .map(match => [`${match[1]}:${match[2]}:${match[3]}:${match[4]}:${match[5]}`, match])).values()];
         if (sessions.length > 1) {
           for (const match of sessions) times.append(make("div", null, `${match[1]}場：${match[2].padStart(2, "0")}${match[3]}-${match[4].padStart(2, "0")}${match[5]}`));
-          // The footer now displays these sessions. Remove a note consisting
+          // The event details now display these sessions. Remove a note consisting
           // solely of the same sessions; preserve any extra announcement.
           const remainder = (shift.notes || "").replace(sessionPattern, "").replace(/[活動分時間場次：:、；。\s]/g, "");
           if (!remainder) result.querySelector(".card-note")?.remove();
         } else times.textContent = shift.hours || "時間未註明";
         hours?.remove();
-        foot.prepend(times);
+        const timeSection = make("section", "event-card-detail-section");
+        timeSection.append(make("strong", "event-card-detail-label", "活動時間"), times);
+        details.append(timeSection);
         const fee = shift.entry_fee;
         if (fee) {
-          const feeNode = make("span", "event-footer-fee");
+          const feeNode = make("div", "event-footer-fee");
           const clauses = fee.split("｜").map(text => text.trim()).filter(Boolean);
           clauses.forEach(clause => feeNode.append(make("span", "event-footer-fee-clause", clause)));
-          times.after(feeNode);
+          const feeSection = make("section", "event-card-detail-section");
+          feeSection.append(make("strong", "event-card-detail-label", "消費"), feeNode);
+          details.append(feeSection);
         }
+        result.insertBefore(details, foot);
         const source = foot.querySelector("a");
         if (source) source.textContent = "來源 ↗";
         const calendar = make("time", "event-calendar");

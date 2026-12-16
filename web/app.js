@@ -433,16 +433,14 @@
       const members = maids.flatMap((person) => {
         const appearance = person.shops.get(shop.shop);
         const affiliation = data.person_affiliations?.[person.pid];
-        const belongs = affiliation ? affiliation.shops.includes(shop.shop) : appearance?.hasDuty;
+        const belongs = affiliation?.shops.includes(shop.shop);
         return belongs ? [{ person, name: appearance?.name || person.name }] : [];
       });
       appendGroup(shop.shop, members, shop.shop, HKCI.staffTerm(shop.shop));
     }
-    const unassigned = maids.filter((person) => data.person_affiliations?.[person.pid] ? !data.person_affiliations[person.pid].shops.length : ![...person.shops.values()].some((appearance) => appearance.hasDuty))
-      .map((person) => ({ person, name: person.name }));
-    const hasLabel = ({person}) => data.person_affiliations?.[person.pid]?.public_label === "無所屬";
-    appendGroup("無所屬", unassigned.filter(hasLabel), null);
-    appendGroup("限定暫無所屬", unassigned.filter(entry => !hasLabel(entry)), null);
+    const unassigned = maids.filter(person => !data.person_affiliations?.[person.pid]?.shops.length)
+      .map(person => ({ person, name: person.name }));
+    appendGroup("無所屬", unassigned, null);
     if (kitchen.length) {
       const other = make("details", "people-shop-group people-other-group"); other.open = true;
       const heading = make("summary", "people-shop-heading");

@@ -331,6 +331,7 @@
       const category = explicit.get(role) || (kitchen || /^(廚星人|水吧大神)$/.test(role) ? "廚房" : /限定/.test(role) ? "限定" : /嘉賓|主角|^Guest$/.test(role) ? "嘉賓" : role === "店員" ? "正式" : "其他");
       buckets.get(category).push([role, [...names]]);
     }
+    buckets.get("嘉賓").sort(([a],[b]) => Number(a === "追加嘉賓") - Number(b === "追加嘉賓"));
     const result = roleCategoryOrder.map((label) => [label, buckets.get(label)]).filter(([, entries]) => entries.length);
     if (![...merged.keys()].some(role => /嘉賓|^Guest$/.test(role))) return result;
     const leads = result.flatMap(([, entries]) => entries.filter(([role]) => /主角/.test(role)));

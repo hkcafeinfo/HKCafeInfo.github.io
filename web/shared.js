@@ -328,7 +328,7 @@
     }
     for (const [role, names] of merged) {
       const kitchen = /^(廚房|廚房職|廚房人員|廚師|廚娘|當值廚娘|kitchen|chef|bartender)$/i.test(role);
-      const category = explicit.get(role) || (kitchen ? "廚房" : role === "Guest" ? "嘉賓" : "其他");
+      const category = explicit.get(role) || (kitchen || /^(廚星人|水吧大神)$/.test(role) ? "廚房" : /限定/.test(role) ? "限定" : /嘉賓|主角|^Guest$/.test(role) ? "嘉賓" : role === "店員" ? "正式" : "其他");
       buckets.get(category).push([role, [...names]]);
     }
     return roleCategoryOrder.map((label) => [label, buckets.get(label)]).filter(([, entries]) => entries.length);

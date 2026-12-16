@@ -19,7 +19,7 @@
   }
   function staffTerm(shop) { return shop === "Itotsuki Cafe" ? "店員" : "女僕"; }
   function roleLabel(shop, role) {
-    const label = String(role || "").trim() || "職稱未註明";
+    const label = String(role || "").trim();
     return shop === "Itotsuki Cafe" ? label.replace(/女僕/g, "店員") : label;
   }
   function displayName(name) { return String(name || "").replace(/ ⟦@[^⟧]+⟧$/u, ""); }

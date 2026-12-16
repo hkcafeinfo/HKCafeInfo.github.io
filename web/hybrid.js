@@ -27,6 +27,7 @@ function refinePersonHeader(card,p){
  const report=card.querySelector('.person-report');if(report)report.innerHTML=reportIcon+'<span>報告</span>';
  const actions=card.querySelector('.hybrid-person-actions'),save=actions?.querySelector('[data-hybrid=save]');if(save)actions.prepend(save);
  identity.querySelectorAll('.people-ig').forEach(a=>a.insertAdjacentHTML('afterbegin',profileInstagramIcon));
+ if(p.publicLabel)identity.append(el(`<small class="people-account-note">${esc(p.publicLabel)}</small>`));
  const resize=()=>{const h=identity.getBoundingClientRect().height;if(h)card.style.setProperty('--person-avatar-height',h+'px')};
  new ResizeObserver(resize).observe(identity);requestAnimationFrame(resize);
 }

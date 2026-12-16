@@ -440,7 +440,9 @@
     }
     const unassigned = maids.filter((person) => data.person_affiliations?.[person.pid] ? !data.person_affiliations[person.pid].shops.length : ![...person.shops.values()].some((appearance) => appearance.hasDuty))
       .map((person) => ({ person, name: person.name }));
-    appendGroup("限定暫無所屬", unassigned, null);
+    const hasLabel = ({person}) => data.person_affiliations?.[person.pid]?.public_label === "無所屬";
+    appendGroup("無所屬", unassigned.filter(hasLabel), null);
+    appendGroup("限定暫無所屬", unassigned.filter(entry => !hasLabel(entry)), null);
     if (kitchen.length) {
       const other = make("details", "people-shop-group people-other-group"); other.open = true;
       const heading = make("summary", "people-shop-heading");

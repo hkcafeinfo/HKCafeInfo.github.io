@@ -331,7 +331,11 @@
       const category = explicit.get(role) || (kitchen || /^(廚星人|水吧大神)$/.test(role) ? "廚房" : /限定/.test(role) ? "限定" : /嘉賓|主角|^Guest$/.test(role) ? "嘉賓" : role === "店員" ? "正式" : "其他");
       buckets.get(category).push([role, [...names]]);
     }
-    return roleCategoryOrder.map((label) => [label, buckets.get(label)]).filter(([, entries]) => entries.length);
+    const result = roleCategoryOrder.map((label) => [label, buckets.get(label)]).filter(([, entries]) => entries.length);
+    if (![...merged.keys()].some(role => /嘉賓|^Guest$/.test(role))) return result;
+    const leads = result.flatMap(([, entries]) => entries.filter(([role]) => /主角/.test(role)));
+    if (!leads.length) return result;
+    return [["主角", leads], ...result.map(([label, entries]) => [label, entries.filter(([role]) => !/主角/.test(role))]).filter(([, entries]) => entries.length)];
   }
   function personKey(shop, name) { return JSON.stringify([shop, name.trim().toLocaleLowerCase()]); }
   function accountHandle(info) {
@@ -823,7 +827,7 @@
   }
 
   const inferenceReasons = new Map(Object.entries({
-    history: "沿用上次同店通常職稱", default: "按店舖預設職稱",
+    standalone_guest: "非活動週活動未列職稱", history: "沿用上次同店通常職稱", default: "按店舖預設職稱",
     extra_history: "加更沿用上次同店通常職稱", extra_default: "加更按店舖預設職稱",
     limited: "按限定身份", guest: "按活動嘉賓身份",
     event_group: "按活動分組", event_role: "按活動身份"

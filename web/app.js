@@ -204,23 +204,24 @@
     if (shift.event_name) element.append(make("div", "event-name", shift.event_name));
     let count = 0, kitchenCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
-    for (const [, roleGroups] of HKCI.orderedRoleGroups(shift.groups, shop.shop)) {
+    for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {
       for (const [role, names] of roleGroups) {
       const matched = names.filter((name) => shop.shop.toLocaleLowerCase().includes(search) || HKCI.matchesPerson(data, shop.shop, name, search));
       if (!matched.length) continue;
       count += matched.length;
       kitchenCount += matched.filter(name => kitchenOnlyNames.has(name)).length;
       const group = make("div", "role-group");
-      group.append(make("div", "role-name", HKCI.roleLabel(shop.shop, role)));
+      if (role !== null) group.append(make("div", "role-name", HKCI.roleLabel(shop.shop, role)));
       const tags = make("div", "person-tags");
       for (const name of matched) {
-        const attendance = shift.attendance_records?.find(record => record.name === name && HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role)) || {};
+        const attendance = shift.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === shift.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
         const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
         const storyLabel = "（已取消）";
         const tag = make("button", `person-tag${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
         tag.type = "button";
         tag.append(make("span", cancelled ? "cancelled-name" : null, HKCI.displayName(name)));
         if (shift.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(shift.person_times[name])));
+        HKCI.addCharacter(tag, shift.characters?.[name]);
         tag.addEventListener("click", () => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", { detail: { shop: shop.shop, name } })));
         if (shift.review_names?.[name]) tag.title = shift.review_names[name];
         if (attendance.story_status === 'absent' || attendance.story_status === 'extra') {

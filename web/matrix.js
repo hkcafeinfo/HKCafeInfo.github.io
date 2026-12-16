@@ -282,22 +282,23 @@
       HKCI.eventArt(data, shop, shift, node);
       if (shift.event_name) node.append(make("strong", "matrix-event-name", shift.event_name));
       let count = 0;
-      for (const [, roleGroups] of HKCI.orderedRoleGroups(shift.groups, shop.shop)) {
+      for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {
         for (const [role, names] of roleGroups) {
         const people = state.search ? names.filter((name) => HKCI.matchesPerson(data, shop.shop, name, state.search)) : names;
         if (!people.length) continue;
         count += people.length;
         const group = make("div", "matrix-role");
-        group.append(make("span", "matrix-role-label", HKCI.roleLabel(shop.shop, role)));
+        if (role !== null) group.append(make("span", "matrix-role-label", HKCI.roleLabel(shop.shop, role)));
         const tags = make("div", "matrix-people");
         for (const name of people) {
-          const attendance = shift.attendance_records?.find(record => record.name === name && HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role)) || {};
+          const attendance = shift.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === shift.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
           const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
           const storyLabel = "（已取消）";
           const tag = make("button", `matrix-person${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
           tag.type = "button";
           tag.append(make("span", cancelled ? "cancelled-name" : null, HKCI.displayName(name)));
           if (shift.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(shift.person_times[name])));
+          HKCI.addCharacter(tag, shift.characters?.[name]);
           tag.addEventListener("click", () => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", { detail: { shop: shop.shop, name } })));
           if (shift.review_names?.[name]) tag.title = shift.review_names[name];
           if (attendance.story_status === 'absent' || attendance.story_status === 'extra') {

@@ -799,6 +799,41 @@
     });
     return wrap;
   }
+  // Display-only grouping. Keep the original role for attendance and source lookups.
+  function rosterGroups(shift, shop) {
+    const groups = orderedRoleGroups(shift.groups, shop);
+    if (!shift.characters) return groups;
+    const cast = [];
+    for (const [, rows] of groups) {
+      for (const row of rows) {
+        const [role, names] = row;
+        row[1] = names.filter(name => {
+          const character = shift.characters[name];
+          if (!character || (role && role !== character)) return true;
+          cast.push(name);
+          return false;
+        });
+      }
+    }
+    if (cast.length) {
+      const kitchen = groups.findIndex(([category]) => category === "廚房");
+      groups.splice(kitchen < 0 ? groups.length : kitchen, 0, ["角色", [[null, cast]]]);
+    }
+    return groups;
+  }
+
+  function addCharacter(tag, character) {
+    if (!character) return;
+    const ribbon = document.createElement("span");
+    ribbon.className = "character-ribbon";
+    ribbon.textContent = character;
+    const identity = document.createElement("span");
+    identity.className = "character-identity";
+    identity.append(...tag.childNodes);
+    tag.classList.add("with-character");
+    tag.append(ribbon, identity);
+  }
+
   function storyAttendanceTag(tag, status, source, linkSource = true) {
     const wrapper = document.createElement('span');
     wrapper.className = 'person-attendance story-linked ' + status;
@@ -829,5 +864,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

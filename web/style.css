@@ -874,3 +874,21 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 
 /* Date-across shop information starts at the top of its full-height sticky cell. */
 .matrix-rowhead.matrix-shop-rowhead{justify-content:flex-start}
+
+/* R07: the ribbon and identity share the same clickable button. */
+:is(.roster-card,.matrix-cell) button.with-character {
+  display:inline-flex;flex-direction:row;align-items:center;gap:0;
+  padding:0;max-width:100%;min-width:0;overflow:hidden;white-space:normal;
+}
+.with-character .character-ribbon {
+  text-shadow:none;
+  background:var(--ui-primary);color:var(--ui-on-primary);
+  clip-path:polygon(0 0,88% 0,100% 100%,0 100%,9% 50%);
+  font-size:.94em;font-weight:500;line-height:1.35;
+  padding:3px .95em;min-width:0;overflow-wrap:anywhere;text-wrap:balance;
+}
+.with-character .character-identity {
+  padding:4px .65em;min-width:0;overflow-wrap:anywhere;
+}
+.person-attendance:has(.with-character){max-width:100%;min-width:0}
+.with-character .character-identity:has(.person-time){min-width:min-content}

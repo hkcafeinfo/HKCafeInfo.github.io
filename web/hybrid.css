@@ -467,3 +467,15 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 
 .hybrid-home-link,.hybrid-account-link{color:inherit;text-decoration:none}
 .hybrid-home-link:focus-visible,.hybrid-account-link:focus-visible{outline:2px solid var(--ui-focus);outline-offset:3px}
+
+/* iPhone Safari zooms on focus when the input is smaller than 16px. */
+@media (max-width:700px), (any-pointer:coarse) {
+  .view-controls input[type="search"] { font-size:16px!important; min-width:0 }
+  #hybrid-search::placeholder { font-size:12px }
+}
+@media (max-width:700px) {
+  #hybrid-search::placeholder { font-size:10px }
+}
+@media (max-width:360px) {
+  #hybrid-search::placeholder { font-size:9px }
+}

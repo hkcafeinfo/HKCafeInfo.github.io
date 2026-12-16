@@ -297,6 +297,7 @@
           const tag = make("button", `matrix-person${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
           tag.type = "button";
           tag.append(make("span", cancelled ? "cancelled-name" : null, HKCI.displayName(name)));
+          HKCI.addInference(tag, attendance, shop.shop);
           if (shift.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(shift.person_times[name])));
           HKCI.addCharacter(tag, shift.characters?.[name]);
           tag.addEventListener("click", () => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", { detail: { shop: shop.shop, name } })));
@@ -462,7 +463,7 @@
           groups.get(key).shops.add(shop.shop);
           const attendance = shift.attendance_records?.find((record) => record.name === name && HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role));
           if (!groups.get(key).shifts.some((item) => item.shop.shop === shop.shop && item.shift === shift && item.role === role)) {
-            groups.get(key).shifts.push({ shop, shift, role, attendanceType: attendance?.type || "當值",
+            groups.get(key).shifts.push({ shop, shift, role, inference: attendance?.role_inference, attendanceType: attendance?.type || "當值",
               cancelled: attendance?.story_status === "absent" || Boolean(attendance?.cancelled), storyStatus: attendance?.story_status, cancellationSource: attendance?.story_source || attendance?.cancellation_source || "" });
           }
         }
@@ -529,7 +530,7 @@
         for (const label of ["日期", "店舖", "Event", "類型", "來源"]) headings.append(make("th", null, label));
         head.append(headings); table.append(head);
         const body = make("tbody");
-        await HKCILoading.each(person.shifts.sort((a,b) => a.shift.date.localeCompare(b.shift.date)), ({ shop, shift, attendanceType, storyStatus, cancelled, cancellationSource }) => {
+        await HKCILoading.each(person.shifts.sort((a,b) => a.shift.date.localeCompare(b.shift.date)), ({ shop, shift, role, inference, attendanceType, storyStatus, cancelled, cancellationSource }) => {
           const row = make("tr");
           const addJumpCell = (value, label) => {
             const cell = make("td", "person-roster-jump-cell");
@@ -542,7 +543,13 @@
             return cell;
           };
           addJumpCell(shift.date, "日期");
-          addJumpCell(shop.shop, "店舖");
+          const shopCell = addJumpCell(shop.shop, "店舖");
+          if (inference) {
+            const reason = HKCI.inferenceText(inference, HKCI.roleLabel(shop.shop, role));
+            const jump = shopCell.querySelector("button");
+            jump.append(make("small", "role-inference-detail", reason));
+            jump.setAttribute("aria-label", jump.getAttribute("aria-label") + "，" + reason);
+          }
           addJumpCell(shift.event_name || "—", "活動");
           const typeCell = addJumpCell(attendanceType, "類型");
           typeCell.classList.add('story-attendance-cell');

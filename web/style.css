@@ -892,3 +892,14 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 }
 .person-attendance:has(.with-character){max-width:100%;min-width:0}
 .with-character .character-identity:has(.person-time){min-width:min-content}
+
+/* Mark the inferred role on this person's shift, never on the whole group. */
+:is(.person-tag,.matrix-person) .role-inference {
+  display:inline-block;vertical-align:middle;white-space:nowrap;margin-inline-start:3px;
+  padding:1px 3px;border-radius:4px;font-size:10px;font-weight:500;line-height:1.25;
+  color:var(--ui-primary);background:var(--ui-soft);text-shadow:none;
+}
+.person-results .role-inference-detail {
+  display:block;margin-top:3px;font-size:inherit;font-weight:400;line-height:1.4;
+  white-space:normal;overflow-wrap:anywhere;color:var(--ui-primary);
+}

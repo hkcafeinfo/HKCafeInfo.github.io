@@ -220,6 +220,7 @@
         const tag = make("button", `person-tag${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
         tag.type = "button";
         tag.append(make("span", cancelled ? "cancelled-name" : null, HKCI.displayName(name)));
+        HKCI.addInference(tag, attendance, shop.shop);
         if (shift.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(shift.person_times[name])));
         HKCI.addCharacter(tag, shift.characters?.[name]);
         tag.addEventListener("click", () => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", { detail: { shop: shop.shop, name } })));

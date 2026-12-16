@@ -822,6 +822,26 @@
     return groups;
   }
 
+  const inferenceReasons = new Map(Object.entries({
+    history: "沿用上次同店通常職稱", default: "按店舖預設職稱",
+    extra_history: "加更沿用上次同店通常職稱", extra_default: "加更按店舖預設職稱",
+    limited: "按限定身份", guest: "按活動嘉賓身份",
+    event_group: "按活動分組", event_role: "按活動身份"
+  }));
+  function inferenceText(code, role) {
+    return code ? `職稱推算：${role}（${inferenceReasons.get(code) || "按更表規則"}）` : "";
+  }
+  function addInference(tag, record, shop) {
+    const text = inferenceText(record.role_inference, roleLabel(shop, record.role));
+    if (!text) return;
+    const badge = document.createElement("small");
+    badge.className = "role-inference";
+    badge.textContent = "推算";
+    badge.setAttribute("aria-label", text);
+    tag.title = text;
+    tag.firstElementChild.append(badge);
+  }
+
   function addCharacter(tag, character) {
     if (!character) return;
     const ribbon = document.createElement("span");
@@ -864,5 +884,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { addInference, inferenceText, rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

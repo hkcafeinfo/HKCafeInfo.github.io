@@ -471,6 +471,8 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 /* iPhone Safari zooms on focus when the input is smaller than 16px. */
 @media (max-width:700px), (any-pointer:coarse) {
   .view-controls input[type="search"] { font-size:16px!important; min-width:0 }
+  /* The surrounding label already shows the focus ring. */
+  .hybrid-search-field input:focus { outline:none }
   #hybrid-search::placeholder { font-size:12px }
 }
 @media (max-width:700px) {

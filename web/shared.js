@@ -557,11 +557,7 @@
       const backdrop = document.createElement("div");
       backdrop.className = "event-art-backdrops";
       backdrop.setAttribute("aria-hidden", "true");
-      const dots = document.createElement("div");
-      dots.className = "event-art-indicators";
-      dots.setAttribute("aria-hidden", "true");
       const photos = [];
-      const markers = [];
       for (const [index, item] of images.entries()) {
         const photo = document.createElement("img");
         photo.className = `event-art-photo${index === 0 ? " is-active" : ""}`;
@@ -569,31 +565,23 @@
         photo.alt = "";
         backdrop.append(photo);
         photos.push(photo);
-        const marker = document.createElement("span");
-        marker.className = `event-art-dot${index === 0 ? " is-active" : ""}`;
-        dots.append(marker);
-        markers.push(marker);
       }
       node.prepend(backdrop);
-      node.append(dots);
-      if (!matchMedia("(prefers-reduced-motion: reduce)").matches) {
-        let index = 0;
-        const timer = setInterval(() => {
-          index = (index + 1) % photos.length;
-          photos.forEach((photo, position) => photo.classList.toggle("is-active", position === index));
-          markers.forEach((marker, position) => marker.classList.toggle("is-active", position === index));
-        }, 7000);
-        eventArtTimers.set(node, timer);
-        if (!eventArtCleanupObserver) {
-          eventArtCleanupObserver = new MutationObserver(() => {
-            for (const [card, activeTimer] of eventArtTimers) {
-              if (card.isConnected) continue;
-              clearInterval(activeTimer);
-              eventArtTimers.delete(card);
-            }
-          });
-          eventArtCleanupObserver.observe(document.documentElement, { childList: true, subtree: true });
-        }
+      let index = 0;
+      const timer = setInterval(() => {
+        index = (index + 1) % photos.length;
+        photos.forEach((photo, position) => photo.classList.toggle("is-active", position === index));
+      }, 5000);
+      eventArtTimers.set(node, timer);
+      if (!eventArtCleanupObserver) {
+        eventArtCleanupObserver = new MutationObserver(() => {
+          for (const [card, activeTimer] of eventArtTimers) {
+            if (card.isConnected) continue;
+            clearInterval(activeTimer);
+            eventArtTimers.delete(card);
+          }
+        });
+        eventArtCleanupObserver.observe(document.documentElement, { childList: true, subtree: true });
       }
       return;
     }

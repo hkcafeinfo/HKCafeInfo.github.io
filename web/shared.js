@@ -387,7 +387,9 @@
   }
   function personSearchFields(data, shop, name) {
     const local = data.person_accounts?.[shop]?.[name] || {};
-    const shared = data.people_by_id?.[local.person_id] || data.people?.[name] || {};
+    const byName = data.people?.[name];
+    const shared = data.people_by_id?.[local.person_id] ||
+      (!local.person_id || byName?.person_id === local.person_id ? byName : null) || {};
     const accounts = [...(local.work_instagram_accounts || []), ...(local.instagram_accounts || []), ...(shared.instagram_accounts || [])];
     const cafe = data.shops?.find(item => item.shop === shop);
     return { name: shared.display_name || displayName(name), aliases: [displayName(name), ...(shared.names || [])],

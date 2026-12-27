@@ -201,7 +201,9 @@
     if (shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
-    if (shift.event_name) element.append(make("div", "event-name", shift.event_name));
+    for (const eventName of (shift.activity_names || [shift.event_name]).filter(Boolean)) {
+      element.append(make("div", "event-name", eventName));
+    }
     let count = 0, kitchenCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
     for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {

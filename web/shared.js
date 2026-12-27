@@ -546,6 +546,24 @@
     const event = shift?.event_name;
     const indexed = shift && Object.hasOwn(shift, "event_art");
     const image = indexed ? shift.event_art : (data.event_images || []).find((item) => item.shop === shop.shop && item.event_name === event);
+    const images = indexed && Array.isArray(shift.event_arts) && shift.event_arts.length
+      ? shift.event_arts : (image ? [image] : []);
+    if (images.length > 1 && images.every(item => /^data\/event_images\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(item.image_path || ""))) {
+      node.classList.add("has-event-art", "has-multiple-event-art");
+      node.style.setProperty("--event-opacity", String(Math.min(0.24, Math.max(0.04, Number(images[0].opacity) || 0.12))));
+      const backdrop = document.createElement("div");
+      backdrop.className = "event-art-backdrops";
+      backdrop.setAttribute("aria-hidden", "true");
+      for (const item of images) {
+        const photo = document.createElement("img");
+        photo.style.width = `${100 / images.length}%`;
+        HKCILoading.image(photo, item.image_path);
+        photo.alt = "";
+        backdrop.append(photo);
+      }
+      node.prepend(backdrop);
+      return;
+    }
     if (!image || !/^data\/event_images\/[\w.-]+\.(?:jpg|jpeg|png|webp)$/i.test(image.image_path)) return;
     const dates = indexed ? [] : [...new Set((shop.shifts || []).filter((item) => item.event_name === event).map((item) => item.date))].sort();
     let streak = [];

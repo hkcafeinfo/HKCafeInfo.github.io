@@ -207,7 +207,8 @@
     return link;
   }
   function includesPerson(shop, date) {
-    const shift = (shop.shifts || []).find((item) => item.date === date);
+    const shifts = (shop.shifts || []).filter((item) => item.date === date);
+    const shift = shifts[0];
     return Boolean(shift && shop.shop.toLocaleLowerCase().includes(state.search)) || Object.values(shift?.groups || {}).some((names) => names.some((name) => HKCI.matchesPerson(data, shop.shop, name, state.search)));
   }
   function visible() {
@@ -279,10 +280,15 @@
     const shift = (shop.shifts || []).find((item) => item.date === date);
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
     if (shift) {
-      HKCI.eventArt(data, shop, shift, node);
-      if (shift.event_name) node.append(make("strong", "matrix-event-name", shift.event_name));
+      const arts = [...new Map(shifts.flatMap(item => item.event_arts || (item.event_art ? [item.event_art] : []))
+        .map(item => [item.image_path, item])).values()];
+      HKCI.eventArt(data, shop, arts.length > 1 ? {event_art: arts[0], event_arts: arts} : shift, node);
+      let totalCount = 0;
+      for (const current of shifts) {
+      const block = make("div", "matrix-shift-block");
+      if (current.event_name) block.append(make("strong", "matrix-event-name", current.event_name));
       let count = 0;
-      for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {
+      for (const [, roleGroups] of HKCI.rosterGroups(current, shop.shop)) {
         for (const [role, names] of roleGroups) {
         const people = state.search ? names.filter((name) => HKCI.matchesPerson(data, shop.shop, name, state.search)) : names;
         if (!people.length) continue;
@@ -291,16 +297,16 @@
         if (role !== null) group.append(make("span", "matrix-role-label", HKCI.roleLabel(shop.shop, role)));
         const tags = make("div", "matrix-people");
         for (const name of people) {
-          const attendance = shift.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === shift.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
+          const attendance = current.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === current.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
           const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
           const storyLabel = "（已取消）";
-          const tag = make("button", `matrix-person${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
+          const tag = make("button", `matrix-person${current.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
           tag.type = "button";
           tag.append(make("span", cancelled ? "cancelled-name" : null, HKCI.displayName(name)));
-          if (shift.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(shift.person_times[name])));
-          HKCI.addCharacter(tag, shift.characters?.[name]);
+          if (current.person_times?.[name]) tag.append(make("small", "person-time", HKCI.formatPersonTimes(current.person_times[name])));
+          HKCI.addCharacter(tag, current.characters?.[name]);
           tag.addEventListener("click", () => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", { detail: { shop: shop.shop, name } })));
-          if (shift.review_names?.[name]) tag.title = shift.review_names[name];
+          if (current.review_names?.[name]) tag.title = current.review_names[name];
           if (attendance.story_status === 'absent' || attendance.story_status === 'extra') {
             tags.append(HKCI.storyAttendanceTag(tag, attendance.story_status, attendance.story_source, false));
           } else if (cancelled) {
@@ -309,22 +315,25 @@
           } else tags.append(tag);
         }
         group.append(tags);
-        node.append(group);
+        block.append(group);
         }
       }
-      if (shift.private_booking_notice) node.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
+      if (current.private_booking_notice) block.append(HKCI.privateBookingNoticeView(current.private_booking_notice));
       if (count) {
         node.classList.add("matrix-cell-roster");
-        if (shift.notes && !shift.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) node.append(make("p", "matrix-note", shift.notes));
+        totalCount += count;
+        if (current.notes && !current.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) block.append(make("p", "matrix-note", current.notes));
         const foot = make("div", "matrix-cell-foot");
-        foot.append(HKCI.appendTimeText(make("span", "matrix-shift-hours"), (shift.hours || "時間未註明").replace(/\s*\n\s*/g, " ／ ")));
-        const sources = HKCI.rosterSourceLinks(shift);
+        foot.append(HKCI.appendTimeText(make("span", "matrix-shift-hours"), (current.hours || "時間未註明").replace(/\s*\n\s*/g, " ／ ")));
+        const sources = HKCI.rosterSourceLinks(current);
         if (sources) foot.append(sources);
-        node.append(foot);
+        block.append(foot);
       } else {
-        node.classList.add("matrix-cell-empty");
-        if (!shift.private_booking_notice) node.append(make("span", "matrix-empty-copy", "—"));
+        if (!current.private_booking_notice) block.append(make("span", "matrix-empty-copy", "—"));
       }
+      node.append(block);
+      }
+      if (!totalCount && shifts.every(item => !item.private_booking_notice)) node.classList.add("matrix-cell-empty");
     } else if (unresolved && !state.search) {
       node.classList.add("matrix-cell-pending");
       node.append(make("strong", "matrix-status", "待核對名單"), make("p", "matrix-status-copy", unresolved.reason));

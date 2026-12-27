@@ -292,8 +292,8 @@
     }));
     if (data.schedule) {
       for (const date of dates) for (const shop of visibleShops) {
-        const [count, flags] = data.schedule[shop.shop]?.[date] || [0, 0];
-        if (flags & 1) { if (count) { cards++; people += count; } }
+        const [count, flags, shiftCount] = data.schedule[shop.shop]?.[date] || [0, 0, 0];
+        if (flags & 1) { if (count) { cards += shiftCount || 1; people += count; } }
         else if (flags & 2 || selectedDate !== "all" || flags & 4) cards++;
       }
     }
@@ -302,11 +302,13 @@
       if (!valid()) return;
       const grid = make("div", "date-grid");
       for (const shop of shops) {
-        const shift = (shop.shifts || []).find((item) => item.date === date);
+        const shifts = (shop.shifts || []).filter((item) => item.date === date);
         const unresolved = (shop.unresolved || []).find((item) => item.date === date);
-        if (shift) {
-          const result = card(shop, shift, date);
-          if (result.count || shift.private_booking_notice) { grid.append(result.element); if (!data.schedule) { cards++; people += result.count; } }
+        if (shifts.length) {
+          for (const shift of shifts) {
+            const result = card(shop, shift, date);
+            if (result.count || shift.private_booking_notice) { grid.append(result.element); if (!data.schedule) { cards++; people += result.count; } }
+          }
         } else if (!search && unresolved) { grid.append(unresolvedCard(shop, unresolved, date)); if (!data.schedule) cards++; }
         else if (!search && (selectedDate !== "all" || HKCI.dateNotice(shop, date))) { grid.append(missingCard(shop, date)); if (!data.schedule) cards++; }
       }
@@ -522,8 +524,9 @@
           await HKCILoading.batches(grid, days, async date => {
             const shop = (await HKCIData.shops([date], valid)).find(item => item.shop === cafe.shop);
             if (!valid()) return;
-            const shift = shop.shifts.find(item => item.date === date);
-            if (!shift) return;
+            const shifts = shop.shifts.filter(item => item.date === date && item.is_event);
+            if (!shifts.length) return;
+            for (const shift of shifts) {
         const result = card(shop, shift, shift.date).element;
         result.classList.add("event-calendar-card");
         const bookingNotice = result.querySelector(".private-booking-callout");
@@ -573,6 +576,7 @@
         head.append(calendar);
         window.Hybrid?.decorateEvent(result, shop, shift);
         grid.append(result);
+            }
           }, valid, 6);
         });
       };

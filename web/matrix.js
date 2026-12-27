@@ -291,7 +291,7 @@
       if (current.event_name) block.append(make("strong", "matrix-event-name", current.event_name));
       let count = 0;
       for (const [, roleGroups] of HKCI.rosterGroups(current, shop.shop)) {
-        for (const [role, names] of roleGroups) {
+        for (const [role, names, rolesByName] of roleGroups) {
         const people = state.search ? names.filter((name) => HKCI.matchesPerson(data, shop.shop, name, state.search)) : names;
         if (!people.length) continue;
         count += people.length;
@@ -299,7 +299,8 @@
         if (role !== null) group.append(make("span", "matrix-role-label", HKCI.roleLabel(shop.shop, role)));
         const tags = make("div", "matrix-people");
         for (const name of people) {
-          const attendance = current.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === current.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
+          const sourceRole = rolesByName?.get(name) ?? role;
+          const attendance = current.attendance_records?.find(record => record.name === name && (sourceRole === null ? (!record.role || record.role === current.characters?.[name]) : HKCI.canonicalRole(record.role) === sourceRole)) || {};
           const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
           const storyLabel = "（已取消）";
           const tag = make("button", `matrix-person${current.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");

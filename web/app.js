@@ -207,7 +207,7 @@
     let count = 0, kitchenCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
     for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {
-      for (const [role, names] of roleGroups) {
+      for (const [role, names, rolesByName] of roleGroups) {
       const matched = names.filter((name) => shop.shop.toLocaleLowerCase().includes(search) || HKCI.matchesPerson(data, shop.shop, name, search));
       if (!matched.length) continue;
       count += matched.length;
@@ -216,7 +216,8 @@
       if (role !== null) group.append(make("div", "role-name", HKCI.roleLabel(shop.shop, role)));
       const tags = make("div", "person-tags");
       for (const name of matched) {
-        const attendance = shift.attendance_records?.find(record => record.name === name && (role === null ? (!record.role || record.role === shift.characters[name]) : HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role))) || {};
+        const sourceRole = rolesByName?.get(name) ?? role;
+        const attendance = shift.attendance_records?.find(record => record.name === name && (sourceRole === null ? (!record.role || record.role === shift.characters?.[name]) : HKCI.canonicalRole(record.role) === sourceRole)) || {};
         const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
         const storyLabel = "（已取消）";
         const tag = make("button", `person-tag${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");

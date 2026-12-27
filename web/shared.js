@@ -848,10 +848,9 @@
   // Display-only grouping. Keep the original role for attendance and source lookups.
   function rosterGroups(shift, shop) {
     const groups = orderedRoleGroups(shift.groups, shop);
-    if (!shift.characters) return groups;
     const cast = [];
-    for (const [, rows] of groups) {
-      for (const row of rows) {
+    if (shift.characters) {
+      for (const [, rows] of groups) for (const row of rows) {
         const [role, names] = row;
         row[1] = names.filter(name => {
           const character = shift.characters[name];
@@ -859,6 +858,16 @@
           cast.push(name);
           return false;
         });
+      }
+    }
+    if (shop === "Maid Academy") {
+      const limited = groups.find(([category]) => category === "限定");
+      if (limited) {
+        const rolesByName = new Map();
+        for (const [role, names] of limited[1]) for (const name of names) {
+          if (!rolesByName.has(name)) rolesByName.set(name, role);
+        }
+        limited[1] = [["限定", [...rolesByName.keys()], rolesByName]];
       }
     }
     if (cast.length) {

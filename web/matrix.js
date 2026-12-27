@@ -208,8 +208,9 @@
   }
   function includesPerson(shop, date) {
     const shifts = (shop.shifts || []).filter((item) => item.date === date);
-    const shift = shifts[0];
-    return Boolean(shift && shop.shop.toLocaleLowerCase().includes(state.search)) || Object.values(shift?.groups || {}).some((names) => names.some((name) => HKCI.matchesPerson(data, shop.shop, name, state.search)));
+    return shifts.length > 0 && (shop.shop.toLocaleLowerCase().includes(state.search) ||
+      shifts.some(shift => Object.values(shift.groups || {}).some(names =>
+        names.some(name => HKCI.matchesPerson(data, shop.shop, name, state.search)))));
   }
   function visible() {
     let shownDates = dates;
@@ -277,7 +278,8 @@
     node.setAttribute("role", "cell");
     node.dataset.shop = shop.shop;
     node.dataset.date = date;
-    const shift = (shop.shifts || []).find((item) => item.date === date);
+    const shifts = (shop.shifts || []).filter(item => item.date === date);
+    const shift = shifts[0];
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
     if (shift) {
       const arts = [...new Map(shifts.flatMap(item => item.event_arts || (item.event_art ? [item.event_art] : []))

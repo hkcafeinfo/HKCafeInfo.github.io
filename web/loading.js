@@ -1,6 +1,7 @@
 (() => {
   "use strict";
   const data = window.MAID_ROSTERS;
+  const rosterApi = document.querySelector('meta[name="roster-api"]')?.content;
   const cache = new Map(), pending = new Map(), waiting = [];
   let running = 0;
   const turn = () => new Promise(resolve => setTimeout(resolve, 0));
@@ -26,6 +27,15 @@
         // directly from disk. Concurrent views share this one request.
         for (let attempt = 0; attempt < 2; attempt++) {
           try {
+            if (rosterApi) {
+              const partition = descriptor === data.catalog ? "catalog" : key.split(".", 1)[0];
+              const endpoint = new URL(`${rosterApi}/${partition}`, document.baseURI);
+              endpoint.searchParams.set("v", key);
+              const response = await fetch(endpoint, { signal: AbortSignal.timeout(15000) });
+              if (!response.ok) throw new Error("暫時未能載入更表資料");
+              request.payload = await response.json();
+              break;
+            }
             await new Promise((yes, no) => {
               const script = document.createElement("script");
               const finish = error => { clearTimeout(timer); script.remove(); error ? no(error) : yes(); };

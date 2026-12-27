@@ -867,7 +867,7 @@
         for (const [role, names] of limited[1]) for (const name of names) {
           if (!rolesByName.has(name)) rolesByName.set(name, role);
         }
-        limited[1] = [["限定", [...rolesByName.keys()], rolesByName]];
+        limited[1] = [["一日交流生", [...rolesByName.keys()], rolesByName]];
       }
     }
     if (cast.length) {

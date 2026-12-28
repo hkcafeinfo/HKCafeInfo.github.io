@@ -434,7 +434,6 @@ body[data-view="shops"] .content-main .view-controls>.view-switch{grid-column:3;
 .dated-roster-notice{text-align:center;color:var(--ui-muted);line-height:1.7;font-size:15px}.dated-roster-notice a{display:block;margin-top:12px;font-size:11px;color:var(--ui-primary);text-decoration:none}.missing-card:has(.dated-roster-notice) .missing-icon{display:none}
 .private-booking-callout{box-sizing:border-box;width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--ui-booking-line);border-radius:8px;background:var(--ui-booking-bg);color:var(--ui-booking-ink);text-align:center;line-height:1.55;font-size:13px}
 .matrix-cell-roster .private-booking-callout,.matrix-cell-empty .private-booking-callout{margin:6px 0 0;padding:6px 7px;font-size:10px;line-height:1.35}
-.matrix-cell-roster .private-booking-callout+.matrix-cell-foot{margin-top:14px}
 .date-notices-stack{display:flex;flex-direction:column;gap:8px;width:100%}
 
 /* Shared control alignment and content-sized person names. */
@@ -708,8 +707,6 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 .roster-card .card-head:has(.time-badge) .shop-name{grid-column:2;grid-row:1;margin:0;font-size:14px;min-width:0;white-space:normal;overflow-wrap:anywhere}
 .roster-card .card-head:has(.time-badge) .shop-ig{grid-column:2/4;grid-row:2}
 .roster-card .card-head:has(.time-badge) .shop-address{grid-column:2/4;grid-row:3}
-.roster-card .card-head:has(.private-booking-callout){padding-bottom:12px}
-.roster-card .card-head:has(.private-booking-callout)>.private-booking-callout{grid-column:1/-1;margin:4px 0 0}
 .roster-card .time-badge{grid-column:3;grid-row:1;justify-self:end;font-size:10px;padding:5px 6px}
 .roster-card .time-badge,.roster-card .person-time{white-space:nowrap;overflow-wrap:normal;max-width:100%}
 .roster-card .person-tag:has(.person-time){flex:0 1 auto;width:auto;min-width:0;max-width:100%}
@@ -918,7 +915,7 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 .person-attendance:has(.with-character){max-width:100%;min-width:0}
 .with-character .character-identity:has(.person-time){min-width:min-content}
 
-/* A temporary booking replaces the entire duty list. */
+/* Booking text fills the space above the separate footer and notice. */
 .matrix-cell.booking-cell {
   display: flex;
   align-self: stretch;
@@ -938,4 +935,19 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
   color: var(--ui-text);
 }
 .booking-placeholder > span { font-weight: 400; }
-.booking-placeholder > span + span { font-size: 0.8125em; }
+.booking-placeholder > span + span { font-size: 10pt; }
+
+.matrix-shift-block:has(> :is(.booking-placeholder, .private-booking-callout)),
+.date-notices-stack:has(> .booking-placeholder),
+.matrix-cell-empty:has(.booking-placeholder) {
+  display: flex;
+  flex-direction: column;
+  flex: 1 1 auto;
+  align-self: stretch;
+}
+.matrix-shift-block:has(> .private-booking-callout) > .matrix-cell-foot { margin-top: auto; }
+.matrix-shift-block > .private-booking-callout:last-child,
+.roster-card > .private-booking-callout:last-child,
+.date-notices-stack > .private-booking-callout:last-child { margin-bottom: 0; }
+.matrix-shift-block > .matrix-cell-foot + .private-booking-callout { margin-top: 14px; }
+.booking-placeholder:not(:only-child) { padding-block: 10px; }

@@ -283,7 +283,7 @@
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
     if (shift?.booking_placeholder && shifts.length === 1) {
       node.classList.add("booking-cell");
-      node.append(HKCI.bookingPlaceholder(shift));
+      node.append(HKCI.bookingPlaceholder());
       return node;
     }
     if (shift) {
@@ -293,7 +293,9 @@
       let totalCount = 0;
       for (const current of shifts) {
       const block = make("div", "matrix-shift-block");
-      if (current.event_name) block.append(make("strong", "matrix-event-name", current.event_name));
+      const booking = HKCI.isBookingTitle(current.event_name);
+      if (booking) block.append(HKCI.bookingPlaceholder());
+      else if (current.event_name) block.append(make("strong", "matrix-event-name", current.event_name));
       let count = 0;
       for (const [, roleGroups] of HKCI.rosterGroups(current, shop.shop)) {
         for (const [role, names, rolesByName] of roleGroups) {
@@ -326,22 +328,22 @@
         block.append(group);
         }
       }
-      if (current.private_booking_notice) block.append(HKCI.privateBookingNoticeView(current.private_booking_notice));
-      if (count) {
+      if (count || booking) {
         node.classList.add("matrix-cell-roster");
         totalCount += count;
         if (current.notes && !current.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) block.append(make("p", "matrix-note", current.notes));
         const foot = make("div", "matrix-cell-foot");
-        foot.append(HKCI.appendTimeText(make("span", "matrix-shift-hours"), (current.hours || "時間未註明").replace(/\s*\n\s*/g, " ／ ")));
+        if (current.hours || !booking) foot.append(HKCI.appendTimeText(make("span", "matrix-shift-hours"), (current.hours || "時間未註明").replace(/\s*\n\s*/g, " ／ ")));
         const sources = HKCI.rosterSourceLinks(current);
         if (sources) foot.append(sources);
-        block.append(foot);
+        if (foot.childElementCount) block.append(foot);
       } else {
         if (!current.private_booking_notice) block.append(make("span", "matrix-empty-copy", "—"));
       }
+      if (current.private_booking_notice && !current.booking_placeholder) block.append(HKCI.privateBookingNoticeView(current.private_booking_notice));
       node.append(block);
       }
-      if (!totalCount && shifts.every(item => !item.private_booking_notice)) node.classList.add("matrix-cell-empty");
+      if (!totalCount && shifts.every(item => !item.private_booking_notice && !HKCI.isBookingTitle(item.event_name))) node.classList.add("matrix-cell-empty");
     } else if (unresolved && !state.search) {
       node.classList.add("matrix-cell-pending");
       node.append(make("strong", "matrix-status", "待核對名單"), make("p", "matrix-status-copy", unresolved.reason));

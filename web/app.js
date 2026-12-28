@@ -199,15 +199,14 @@
     } else timeBadge.textContent = shift.hours || "時間未註明";
     head.append(title);
     if (shift.hours || !shift.private_booking_notice) head.append(timeBadge);
-    if (!shift.booking_placeholder && shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
     if (shift.booking_placeholder) {
-      element.append(HKCI.bookingPlaceholder(shift));
+      element.append(HKCI.bookingPlaceholder());
       return { element, count: 0 };
     }
     for (const eventName of (shift.activity_names || [shift.event_name]).filter(Boolean)) {
-      element.append(make("div", "event-name", eventName));
+      element.append(HKCI.isBookingTitle(eventName) ? HKCI.bookingPlaceholder() : make("div", "event-name", eventName));
     }
     let count = 0, kitchenCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
@@ -251,6 +250,7 @@
     if (sources) foot.append(sources);
     if (foot.childElementCount) element.append(foot);
     window.Hybrid?.decorateCard(element, shop, shift);
+    if (shift.private_booking_notice) element.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     return { element, count };
   }
   function unresolvedCard(shop, item, date) {
@@ -294,7 +294,7 @@
     let cards = 0, people = 0;
     const availableDates = dates.filter(date => visibleShops.some(shop => {
       const summary = data.schedule?.[shop.shop]?.[date];
-      return selectedDate !== "all" || !data.format_version || summary && (summary[0] || (summary[1] & 6));
+      return selectedDate !== "all" || !data.format_version || summary && (summary[0] || (summary[1] & 7));
     }));
     if (data.schedule) {
       for (const date of dates) for (const shop of visibleShops) {
@@ -313,7 +313,11 @@
         if (shifts.length) {
           for (const shift of shifts) {
             const result = card(shop, shift, date);
-            if (result.count || shift.private_booking_notice) { grid.append(result.element); if (!data.schedule) { cards++; people += result.count; } }
+            if (result.count || shift.private_booking_notice || HKCI.isBookingTitle(shift.event_name)) {
+              grid.append(result.element);
+              if (!data.schedule?.[shop.shop]?.[date]?.[0]) cards++;
+              if (!data.schedule) people += result.count;
+            }
           }
         } else if (!search && unresolved) { grid.append(unresolvedCard(shop, unresolved, date)); if (!data.schedule) cards++; }
         else if (!search && (selectedDate !== "all" || HKCI.dateNotice(shop, date))) { grid.append(missingCard(shop, date)); if (!data.schedule) cards++; }
@@ -536,12 +540,11 @@
         const result = card(shop, shift, shift.date).element;
         result.classList.add("event-calendar-card");
         const bookingNotice = result.querySelector(".private-booking-callout");
-        if (bookingNotice) result.append(bookingNotice);
         result.querySelector(".card-date")?.remove();
         const head = result.querySelector(".card-head");
         const hours = head.querySelector(".time-badge");
         const foot = result.querySelector(".card-foot");
-        foot.querySelector(".headcount")?.remove();
+        foot?.querySelector(".headcount")?.remove();
         const details = make("div", "event-card-details");
         const times = make("div", "event-footer-times");
         const sessionPattern = /([ABＡＢ上下])\s*場[：:\s]*([0-2]?\d)[：:]?(\d{2})\s*[-–—至]\s*([0-2]?\d)[：:]?(\d{2})/g;
@@ -567,8 +570,8 @@
           feeSection.append(make("strong", "event-card-detail-label", "消費"), feeNode);
           details.append(feeSection);
         }
-        result.insertBefore(details, foot);
-        const source = foot.querySelector("a");
+        result.insertBefore(details, foot || bookingNotice);
+        const source = foot?.querySelector("a");
         if (source) source.textContent = "來源 ↗";
         const calendar = make("time", "event-calendar");
         calendar.dateTime = shift.date;
@@ -581,6 +584,7 @@
         calendar.append(make("span", "event-calendar-month", `${year}年${Number(month)}月`), make("strong", "event-calendar-day", String(Number(day))), make("span", "event-calendar-weekday", dateLabel(shift.date).weekday));
         head.append(calendar);
         window.Hybrid?.decorateEvent(result, shop, shift);
+        if (bookingNotice) result.append(bookingNotice);
         grid.append(result);
             }
           }, valid, 6);

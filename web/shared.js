@@ -476,10 +476,13 @@
     } catch { /* optional source */ }
     return node;
   }
-  function bookingPlaceholder(shift) {
+  function isBookingTitle(title) {
+    return /^(?:私人)?(?:訂場|包場)(?:私人)?(?:活動)?[，。]?(?:不對外(?:開放|營業)。?)?$/.test((title || "").replace(/\s/g, ""));
+  }
+  function bookingPlaceholder() {
     const block = document.createElement("div");
     block.className = "booking-placeholder";
-    for (const text of [shift.event_name, shift.private_booking_notice]) {
+    for (const text of ["訂場活動", "不對外開放"]) {
       const line = document.createElement("span");
       line.textContent = text;
       block.append(line);
@@ -498,7 +501,19 @@
     node.className = "date-notices-stack";
     const items = (shop.date_notices || []).filter(item => item.date === date &&
       !/^(?:營業時間|活動時間|治療時間)$/.test(item.title || ""));
-    for (const item of items) node.append(dateNoticeView(item));
+    const notices = items.filter(item => item.title !== "訂場活動告示");
+    const booking = notices.length && notices.every(item => isBookingTitle(item.title));
+    if (booking) {
+      node.append(bookingPlaceholder());
+      for (const item of notices) {
+        const view = dateNoticeView(item);
+        if (item.detail && !/^不對外(?:開放|營業)。?$/.test(item.detail)) view.firstChild.remove();
+        else if (view.querySelector("a")) view.replaceChildren(view.querySelector("a"));
+        else continue;
+        node.append(view);
+      }
+    } else for (const item of notices) node.append(dateNoticeView(item));
+    for (const item of items) if (item.title === "訂場活動告示") node.append(dateNoticeView(item));
     if (!node.childElementCount) {
       const item = dateNotice(shop, date);
       if (item) node.append(dateNoticeView(item));
@@ -929,5 +944,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

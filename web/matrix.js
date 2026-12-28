@@ -281,6 +281,11 @@
     const shifts = (shop.shifts || []).filter(item => item.date === date);
     const shift = shifts[0];
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
+    if (shift?.booking_placeholder && shifts.length === 1) {
+      node.classList.add("booking-cell");
+      node.append(HKCI.bookingPlaceholder(shift));
+      return node;
+    }
     if (shift) {
       const arts = [...new Map(shifts.flatMap(item => item.event_arts || (item.event_art ? [item.event_art] : []))
         .map(item => [item.image_path, item])).values()];

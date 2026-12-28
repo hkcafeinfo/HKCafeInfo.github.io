@@ -917,3 +917,25 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 }
 .person-attendance:has(.with-character){max-width:100%;min-width:0}
 .with-character .character-identity:has(.person-time){min-width:min-content}
+
+/* A temporary booking replaces the entire duty list. */
+.matrix-cell.booking-cell {
+  display: flex;
+  align-self: stretch;
+  padding-block: 10px;
+}
+.booking-placeholder {
+  display: flex;
+  flex: 1 1 auto;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  text-align: center;
+  font-size: 16px;
+  font-weight: 400;
+  line-height: 1.4;
+  color: var(--ui-text);
+}
+.booking-placeholder > span { font-weight: 400; }
+.booking-placeholder > span + span { font-size: 0.8125em; }

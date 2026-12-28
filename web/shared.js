@@ -476,6 +476,16 @@
     } catch { /* optional source */ }
     return node;
   }
+  function bookingPlaceholder(shift) {
+    const block = document.createElement("div");
+    block.className = "booking-placeholder";
+    for (const text of [shift.event_name, shift.private_booking_notice]) {
+      const line = document.createElement("span");
+      line.textContent = text;
+      block.append(line);
+    }
+    return block;
+  }
   function privateBookingNoticeView(text) {
     const node = document.createElement("div");
     node.className = "private-booking-callout";
@@ -919,5 +929,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

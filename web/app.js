@@ -199,9 +199,13 @@
     } else timeBadge.textContent = shift.hours || "時間未註明";
     head.append(title);
     if (shift.hours || !shift.private_booking_notice) head.append(timeBadge);
-    if (shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
+    if (!shift.booking_placeholder && shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
+    if (shift.booking_placeholder) {
+      element.append(HKCI.bookingPlaceholder(shift));
+      return { element, count: 0 };
+    }
     for (const eventName of (shift.activity_names || [shift.event_name]).filter(Boolean)) {
       element.append(make("div", "event-name", eventName));
     }

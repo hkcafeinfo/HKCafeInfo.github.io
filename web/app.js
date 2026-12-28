@@ -202,11 +202,11 @@
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
     if (shift.booking_placeholder) {
-      element.append(HKCI.bookingPlaceholder());
+      element.append(HKCI.bookingPlaceholder(shop, date, shift));
       return { element, count: 0 };
     }
-    for (const eventName of (shift.activity_names || [shift.event_name]).filter(Boolean)) {
-      element.append(HKCI.isBookingTitle(eventName) ? HKCI.bookingPlaceholder() : make("div", "event-name", eventName));
+    for (const eventName of HKCI.activityTitles(shift, shop)) {
+      element.append(HKCI.isBookingTitle(eventName) ? HKCI.bookingPlaceholder(shop, date, shift) : make("div", "event-name", eventName));
     }
     let count = 0, kitchenCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
@@ -250,7 +250,13 @@
     if (sources) foot.append(sources);
     if (foot.childElementCount) element.append(foot);
     window.Hybrid?.decorateCard(element, shop, shift);
-    if (shift.private_booking_notice) element.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
+    if (shift.private_booking_notice) {
+      const notice = HKCI.privateBookingNoticeView(shift.private_booking_notice);
+      if (shift.hours) {
+        element.insertBefore(notice, foot.parentNode ? foot : null);
+        notice.after(timeBadge);
+      } else element.append(notice);
+    }
     return { element, count };
   }
   function unresolvedCard(shop, item, date) {
@@ -542,7 +548,7 @@
         const bookingNotice = result.querySelector(".private-booking-callout");
         result.querySelector(".card-date")?.remove();
         const head = result.querySelector(".card-head");
-        const hours = head.querySelector(".time-badge");
+        const hours = result.querySelector(".time-badge");
         const foot = result.querySelector(".card-foot");
         foot?.querySelector(".headcount")?.remove();
         const details = make("div", "event-card-details");
@@ -567,7 +573,7 @@
           const clauses = fee.split("｜").map(text => text.trim()).filter(Boolean);
           clauses.forEach(clause => feeNode.append(make("span", "event-footer-fee-clause", clause)));
           const feeSection = make("section", "event-card-detail-section");
-          feeSection.append(make("strong", "event-card-detail-label", "消費"), feeNode);
+          feeSection.append(make("strong", "event-card-detail-label", "收費"), feeNode);
           details.append(feeSection);
         }
         result.insertBefore(details, foot || bookingNotice);
@@ -584,7 +590,10 @@
         calendar.append(make("span", "event-calendar-month", `${year}年${Number(month)}月`), make("strong", "event-calendar-day", String(Number(day))), make("span", "event-calendar-weekday", dateLabel(shift.date).weekday));
         head.append(calendar);
         window.Hybrid?.decorateEvent(result, shop, shift);
-        if (bookingNotice) result.append(bookingNotice);
+        if (bookingNotice) {
+          if (shift.hours || fee) details.before(bookingNotice);
+          else result.append(bookingNotice);
+        }
         grid.append(result);
             }
           }, valid, 6);

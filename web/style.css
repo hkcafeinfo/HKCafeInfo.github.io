@@ -432,8 +432,8 @@ body[data-view="shops"] .content-main .view-controls>.view-switch{grid-column:3;
 }
 
 .dated-roster-notice{text-align:center;color:var(--ui-muted);line-height:1.7;font-size:15px}.dated-roster-notice a{display:block;margin-top:12px;font-size:11px;color:var(--ui-primary);text-decoration:none}.missing-card:has(.dated-roster-notice) .missing-icon{display:none}
-.private-booking-callout{box-sizing:border-box;width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--ui-booking-line);border-radius:8px;background:var(--ui-booking-bg);color:var(--ui-booking-ink);text-align:center;line-height:1.55;font-size:13px}
-.matrix-cell-roster .private-booking-callout,.matrix-cell-empty .private-booking-callout{margin:6px 0 0;padding:6px 7px;font-size:10px;line-height:1.35}
+.private-booking-callout{box-sizing:border-box;width:100%;margin:10px 0;padding:10px 12px;border:1px solid var(--ui-booking-line);border-radius:8px;background:var(--ui-booking-bg);color:var(--ui-booking-ink);text-align:left;line-height:1.55;font-size:8pt;display:grid;align-content:center;align-items:start;overflow-wrap:anywhere}
+.matrix-cell-roster .private-booking-callout,.matrix-cell-empty .private-booking-callout{margin:6px 0 0;padding:6px 7px;line-height:1.35}
 .date-notices-stack{display:flex;flex-direction:column;gap:8px;width:100%}
 
 /* Shared control alignment and content-sized person names. */
@@ -762,9 +762,9 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 .time-badge>span{display:block}
 .event-card-details{display:grid;gap:12px;margin-top:12px}
 .event-card-detail-section{display:grid;gap:5px;padding-top:10px;border-top:1px solid var(--ui-border)}
-.event-card-detail-label{font-size:11px;color:var(--ui-text)}
-.event-footer-times{display:flex;flex:0 0 auto;flex-direction:column;gap:3px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.4;color:var(--ui-muted);white-space:normal}
-.event-footer-fee{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ui-primary);font-size:11px;line-height:1.5;overflow-wrap:anywhere;word-break:normal}
+.event-card-detail-label{font-size:10pt;color:var(--ui-text)}
+.event-footer-times{font-size:9pt;display:flex;flex:0 0 auto;flex-direction:column;gap:3px;font-weight:700;font-variant-numeric:tabular-nums;line-height:1.4;color:var(--ui-muted);white-space:normal}
+.event-footer-fee{display:flex;flex-direction:column;gap:4px;min-width:0;color:var(--ui-primary);font-size:9pt;line-height:1.5;overflow-wrap:anywhere;word-break:normal}
 .event-footer-fee-clause{display:block;white-space:normal}
 .event-calendar-card .card-foot .source-link{margin-left:auto;flex:0 0 auto}
 
@@ -922,6 +922,7 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
   padding-block: 10px;
 }
 .booking-placeholder {
+  min-height: 120px;
   display: flex;
   flex: 1 1 auto;
   flex-direction: column;
@@ -945,9 +946,17 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
   flex: 1 1 auto;
   align-self: stretch;
 }
-.matrix-shift-block:has(> .private-booking-callout) > .matrix-cell-foot { margin-top: auto; }
-.matrix-shift-block > .private-booking-callout:last-child,
-.roster-card > .private-booking-callout:last-child,
-.date-notices-stack > .private-booking-callout:last-child { margin-bottom: 0; }
-.matrix-shift-block > .matrix-cell-foot + .private-booking-callout { margin-top: 14px; }
+.private-booking-callout:has(> span) { grid-template-columns: max-content minmax(0, 1fr); }
+.matrix-cell .matrix-shift-block > .private-booking-callout,
+.roster-card > .private-booking-callout,
+.date-notices-stack > .private-booking-callout {
+  margin: auto 0 0;
+}
+.matrix-shift-block > :has(+ .private-booking-callout),
+.roster-card > :has(+ .private-booking-callout) { margin-bottom: 10px; }
+.roster-card > .private-booking-callout + .time-badge {
+  align-self: flex-start;
+  margin-top: 12px;
+}
+.roster-card > .private-booking-callout ~ .card-foot { margin-top: 12px; }
 .booking-placeholder:not(:only-child) { padding-block: 10px; }

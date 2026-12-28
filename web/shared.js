@@ -450,13 +450,8 @@
     return !Object.values(shift?.groups || {}).some((names) => names?.length);
   }
   function dateNoticeView(item) {
+    if (item.title === "訂場活動告示") return privateBookingNoticeView(item.detail);
     const node = document.createElement("div");
-    if (item.title === "訂場活動告示") {
-      node.className = "private-booking-callout";
-      node.setAttribute("role", "note");
-      node.textContent = item.detail || "";
-      return node;
-    }
     node.className = "dated-roster-notice";
     for (const text of [item.title, item.detail]) {
       const line = document.createElement("div");
@@ -477,12 +472,25 @@
     return node;
   }
   function isBookingTitle(title) {
-    return /^(?:私人)?(?:訂場|包場)(?:私人)?(?:活動)?[，。]?(?:不對外(?:開放|營業)。?)?$/.test((title || "").replace(/\s/g, ""));
+    return /^(?:私人)?(?:訂場|包場|租場)(?:私人)?(?:活動)?[，。]?(?:不對外(?:開放|營業)。?)?$/.test((title || "").replace(/\s/g, ""));
   }
-  function bookingPlaceholder() {
+  function activityTitles(shift, shop) {
+    const names = [...new Set([...(shift.activity_names || []), shift.event_name,
+      ...(shift.attendance_records || []).map(row => row.event_name)].filter(Boolean))];
+    const specific = names.filter(name => !isBookingTitle(name));
+    if (specific.length) return specific;
+    if (names.length || shop.date_notices?.some(n => n.date === shift.date && isBookingTitle(n.title))) return ["訂場活動"];
+    return [];
+  }
+  function bookingPlaceholder(shop, date, shift) {
     const block = document.createElement("div");
     block.className = "booking-placeholder";
-    for (const text of ["訂場活動", "不對外開放"]) {
+    const explicit = shift?.booking_placeholder ? shift.private_booking_notice : "";
+    const closed = /不對外(?:開放|營業)/.test(shift?.event_name || "") ||
+      shop.date_notices?.some(item => item.date === date && item.title !== "訂場活動告示" &&
+        (/^不對外(?:開放|營業)。?$/.test(item.title) || (isBookingTitle(item.title) &&
+          (/不對外(?:開放|營業)/.test(item.title) || /^不對外(?:開放|營業)。?$/.test(item.detail)))));
+    for (const text of ["訂場活動", explicit || (closed ? "不對外開放" : "")].filter(Boolean)) {
       const line = document.createElement("span");
       line.textContent = text;
       block.append(line);
@@ -493,7 +501,14 @@
     const node = document.createElement("div");
     node.className = "private-booking-callout";
     node.setAttribute("role", "note");
-    node.textContent = text || "";
+    const parts = (text || "").match(/^([^：:]+[：:])\s*([\s\S]+)$/);
+    if (parts) {
+      const label = document.createElement("span");
+      const body = document.createElement("span");
+      label.textContent = parts[1];
+      body.textContent = parts[2];
+      node.append(label, body);
+    } else node.textContent = text || "";
     return node;
   }
   function dateNoticesView(shop, date) {
@@ -504,7 +519,7 @@
     const notices = items.filter(item => item.title !== "訂場活動告示");
     const booking = notices.length && notices.every(item => isBookingTitle(item.title));
     if (booking) {
-      node.append(bookingPlaceholder());
+      node.append(bookingPlaceholder(shop, date));
       for (const item of notices) {
         const view = dateNoticeView(item);
         if (item.detail && !/^不對外(?:開放|營業)。?$/.test(item.detail)) view.firstChild.remove();
@@ -944,5 +959,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
 })();

@@ -283,7 +283,7 @@
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
     if (shift?.booking_placeholder && shifts.length === 1) {
       node.classList.add("booking-cell");
-      node.append(HKCI.bookingPlaceholder());
+      node.append(HKCI.bookingPlaceholder(shop, date, shift));
       return node;
     }
     if (shift) {
@@ -293,9 +293,10 @@
       let totalCount = 0;
       for (const current of shifts) {
       const block = make("div", "matrix-shift-block");
-      const booking = HKCI.isBookingTitle(current.event_name);
-      if (booking) block.append(HKCI.bookingPlaceholder());
-      else if (current.event_name) block.append(make("strong", "matrix-event-name", current.event_name));
+      const titles = HKCI.activityTitles(current, shop);
+      const booking = titles.some(HKCI.isBookingTitle);
+      if (booking) block.append(HKCI.bookingPlaceholder(shop, date, current));
+      else for (const title of titles) block.append(make("strong", "matrix-event-name", title));
       let count = 0;
       for (const [, roleGroups] of HKCI.rosterGroups(current, shop.shop)) {
         for (const [role, names, rolesByName] of roleGroups) {
@@ -340,7 +341,10 @@
       } else {
         if (!current.private_booking_notice) block.append(make("span", "matrix-empty-copy", "—"));
       }
-      if (current.private_booking_notice && !current.booking_placeholder) block.append(HKCI.privateBookingNoticeView(current.private_booking_notice));
+      if (current.private_booking_notice && !current.booking_placeholder) {
+        const notice = HKCI.privateBookingNoticeView(current.private_booking_notice);
+        block.insertBefore(notice, current.hours ? block.querySelector(".matrix-cell-foot") : null);
+      }
       node.append(block);
       }
       if (!totalCount && shifts.every(item => !item.private_booking_notice && !HKCI.isBookingTitle(item.event_name))) node.classList.add("matrix-cell-empty");

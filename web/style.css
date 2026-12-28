@@ -897,3 +897,23 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 }
 .person-attendance:has(.with-character){max-width:100%;min-width:0}
 .with-character .character-identity:has(.person-time){min-width:min-content}
+
+.matrix-cell[data-shop="Maid Clinic"][data-date="2026-12-27"]{
+  --clinic-divider-bleed:14px;
+}
+@media(max-width:700px){
+  .matrix-cell[data-shop="Maid Clinic"][data-date="2026-12-27"]{--clinic-divider-bleed:9px}
+}
+.matrix-cell[data-shop="Maid Clinic"][data-date="2026-12-27"] > .matrix-shift-block + .matrix-shift-block{
+  position:relative;
+  border-top:0;
+  padding-top:15px;
+}
+.matrix-cell[data-shop="Maid Clinic"][data-date="2026-12-27"] > .matrix-shift-block + .matrix-shift-block::before{
+  content:"";
+  position:absolute;
+  inset-block-start:0;
+  inset-inline:calc(-1 * var(--clinic-divider-bleed));
+  border-top:3px double #000;
+  pointer-events:none;
+}

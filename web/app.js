@@ -197,7 +197,8 @@
     if (slotMatches.length > 1) {
       for (const match of slotMatches) timeBadge.append(make("span", null, `${match[1]}場：${match[2].padStart(2, "0")}:${match[3]}–${match[4].padStart(2, "0")}:${match[5]}`));
     } else timeBadge.textContent = shift.hours || "時間未註明";
-    head.append(title, timeBadge);
+    head.append(title);
+    if (shift.hours || !shift.private_booking_notice) head.append(timeBadge);
     if (shift.private_booking_notice) head.append(HKCI.privateBookingNoticeView(shift.private_booking_notice));
     element.append(head);
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));

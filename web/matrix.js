@@ -708,7 +708,7 @@
       const node = make("div", "matrix-cell matrix-cell-empty");
       node.setAttribute("role", "cell"); node.setAttribute("aria-busy", "true");
       node.dataset.shop = shop.shop; node.dataset.date = date;
-      node.append(make("span", "matrix-empty-copy", "載入中…"));
+      node.append(make("span", "matrix-empty-copy cafe-wait", "載入中…"));
       slots.set(key(shop.shop, date), node);
       return node;
     };

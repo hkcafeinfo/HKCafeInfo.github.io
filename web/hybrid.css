@@ -481,3 +481,24 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 @media (max-width:360px) {
   #hybrid-search::placeholder { font-size:9px }
 }
+
+/* Loading status stays outside the layout and never intercepts taps. */
+.cafe-loading {
+  position:fixed; top:43%; left:50%; transform:translate(-50%,-50%);
+  z-index:1000; pointer-events:none; display:flex; align-items:center; gap:.65em;
+  padding:.75em 1.15em; white-space:nowrap; border-radius:2em;
+  background:var(--theme-soft,#fff); color:var(--theme-dark,#513328);
+  border:1px solid var(--theme-line,#ddd); box-shadow:0 4px 16px #0001;
+  font-size:15px; font-weight:600; animation:cafe-appear .16s .12s backwards;
+}
+.cafe-loading::before {
+  content:""; width:1em; height:1em; border:2px solid currentColor;
+  border-right-color:transparent; border-radius:50%; animation:cafe-spin .85s linear infinite;
+}
+@keyframes cafe-spin {to{transform:rotate(1turn)}}
+@keyframes cafe-appear {from{opacity:0}}
+.matrix-empty-copy.cafe-wait {animation:cafe-pulse 1s ease-in-out infinite alternate}
+@keyframes cafe-pulse {to{opacity:.55}}
+@media (prefers-reduced-motion:reduce){
+  .cafe-loading,.cafe-loading::before,.matrix-empty-copy.cafe-wait {animation:none}
+}

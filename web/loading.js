@@ -109,17 +109,31 @@
     notice.append(retry, " ", refresh); container.append(notice);
     console.error(error);
   }
+  const activeLoads = new Set();
+  function updateLoading() {
+    const visible = [...activeLoads].some(node => node.isConnected && !node.closest("[hidden]"));
+    let badge = document.getElementById("cafe-boot");
+    if (!visible) { badge?.remove(); return; }
+    if (badge) return;
+    badge = document.createElement("div");
+    badge.id = "cafe-boot"; badge.className = "cafe-loading";
+    badge.setAttribute("role", "status"); badge.textContent = "載入中…";
+    document.body.append(badge);
+  }
+  document.addEventListener("DOMContentLoaded", updateLoading, {once:true});
   async function render(container, task) {
     const token = {}; jobs.set(container, token);
     const valid = () => jobs.get(container) === token;
     container.setAttribute("aria-busy", "true");
+    activeLoads.add(container); updateLoading();
     try { await task(valid); }
     catch (error) {
       if (!valid() || error.name === "AbortError" || container.closest("[hidden]")) return;
       // Failed requests never turn into an empty roster or '未找到更表'.
       showError(container, () => render(container, task), error);
     } finally {
-      if (valid()) container.removeAttribute("aria-busy");
+      if (valid()) { container.removeAttribute("aria-busy"); activeLoads.delete(container); }
+      updateLoading();
       window.dispatchEvent(new Event("hkcafeinfo:loaded"));
     }
   }

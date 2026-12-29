@@ -485,7 +485,8 @@
           groups.get(key).shops.add(shop.shop);
           const attendance = shift.attendance_records?.find((record) => record.name === name && HKCI.canonicalRole(record.role) === HKCI.canonicalRole(role));
           if (!groups.get(key).shifts.some((item) => item.shop.shop === shop.shop && item.shift === shift && item.role === role)) {
-            groups.get(key).shifts.push({ shop, shift, role, attendanceType: attendance?.type || "當值",
+            // Keep the name on this roster even when the profile merges aliases.
+            groups.get(key).shifts.push({ shop, shift, rosterName: name, role, attendanceType: attendance?.type || "當值",
               cancelled: attendance?.story_status === "absent" || Boolean(attendance?.cancelled), storyStatus: attendance?.story_status, cancellationSource: attendance?.story_source || attendance?.cancellation_source || "" });
           }
         }
@@ -552,7 +553,7 @@
         for (const label of ["日期", "店舖", "Event", "類型", "來源"]) headings.append(make("th", null, label));
         head.append(headings); table.append(head);
         const body = make("tbody");
-        await HKCILoading.each(person.shifts.sort((a,b) => a.shift.date.localeCompare(b.shift.date)), ({ shop, shift, role, attendanceType, storyStatus, cancelled, cancellationSource }) => {
+        await HKCILoading.each(person.shifts.sort((a,b) => a.shift.date.localeCompare(b.shift.date)), ({ shop, shift, rosterName, role, attendanceType, storyStatus, cancelled, cancellationSource }) => {
           const row = make("tr");
           const addJumpCell = (value, label) => {
             const cell = make("td", "person-roster-jump-cell");
@@ -577,7 +578,7 @@
             const marker = make('span', 'cancelled-attendance-label', '（已取消）');
             typeCell.append(marker);
           }
-          const source = make("td"); const links = HKCI.rosterSourceLinks(shift, "person-roster-sources", person.name); if (links) source.append(links); else source.textContent = "—";
+          const source = make("td"); const links = HKCI.rosterSourceLinks(shift, "person-roster-sources", rosterName); if (links) source.append(links); else source.textContent = "—";
           row.append(source); body.append(row);
         }, valid);
         if (!person.shifts.length) {

@@ -424,6 +424,8 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 /* Keep the fixed corner in its own layer even before the first horizontal
    scroll, so Chrome doesn't shift the label baseline by a pixel on repaint. */
 .matrix-viewport .matrix-header .matrix-corner{transform:translateZ(0)}
+/* Use a whole-pixel line inside the desktop header. Its cell stays 65px high. */
+@media(min-width:701px){.matrix-corner-label{line-height:13px}}
 .hybrid-table-arrows>.matrix-navigation{left:6px;bottom:7px;width:calc(var(--table-label-width) - 12px)!important;height:26px!important;gap:4px!important}
 .hybrid-table-arrows .matrix-navigation button{width:35px!important;min-width:35px!important;flex-basis:35px!important;height:26px!important;min-height:26px!important;max-height:26px!important;border-radius:6px!important;font:550 9px/1 -apple-system,BlinkMacSystemFont,'PingFang HK',sans-serif;gap:2px!important}
 .hybrid-table-arrows .matrix-navigation button svg{width:9px!important;height:9px!important}

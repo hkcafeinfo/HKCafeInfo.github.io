@@ -421,6 +421,9 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 /* Compact selected combination: visible shape and hit area are identical. */
 .matrix-corner{padding:8px 6px 34px!important}
 .matrix-corner-label{font-size:9px!important;font-weight:650;line-height:1.3;letter-spacing:0}
+/* Keep the fixed corner in its own layer even before the first horizontal
+   scroll, so Chrome doesn't shift the label baseline by a pixel on repaint. */
+.matrix-viewport .matrix-header .matrix-corner{transform:translateZ(0)}
 .hybrid-table-arrows>.matrix-navigation{left:6px;bottom:7px;width:calc(var(--table-label-width) - 12px)!important;height:26px!important;gap:4px!important}
 .hybrid-table-arrows .matrix-navigation button{width:35px!important;min-width:35px!important;flex-basis:35px!important;height:26px!important;min-height:26px!important;max-height:26px!important;border-radius:6px!important;font:550 9px/1 -apple-system,BlinkMacSystemFont,'PingFang HK',sans-serif;gap:2px!important}
 .hybrid-table-arrows .matrix-navigation button svg{width:9px!important;height:9px!important}

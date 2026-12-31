@@ -94,7 +94,7 @@ body,.app-shell,main{background-color:var(--hybrid-bg);color:var(--hybrid-ink)}
 .content-main .view-controls>.people-controls-row{display:none!important;position:static!important;margin:0!important;padding:0!important;width:auto!important;min-width:0;flex:0 0 auto;order:3}
 body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main .view-controls>.people-controls-row{display:flex!important}
 .content-main .view-controls>.people-controls-row .fold-controls{margin:0;flex:0 0 auto}
-@media(max-width:700px){.content-main .view-controls>.people-controls-row .range-toggle-button{font-size:9px!important;padding:0 5px!important}.content-main .view-controls>.people-controls-row .range-toggle{height:38px!important;min-height:38px!important}.content-main .view-controls>.people-controls-row .range-toggle-button{height:30px!important;min-height:30px!important;line-height:30px!important}.content-main .view-controls:has(>.people-controls-row) .hybrid-search-field{min-width:0}.view-controls>.sidebar-toggle{padding-inline:7px}}
+@media(max-width:700px){.content-main .view-controls>.people-controls-row .range-toggle-button{font-size:9px!important;padding:0 5px!important}.content-main .view-controls:has(>.people-controls-row) .hybrid-search-field{min-width:0}.view-controls>.sidebar-toggle{padding-inline:7px}}
 
 /* Date shortcuts and matrix filters share the row below the seven-day strip. */
 #matrix-view .matrix-controls-row>.hybrid-date-control,[data-date-control="cards"]{display:flex;flex-direction:column;gap:8px;align-items:stretch}
@@ -166,8 +166,10 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 [data-hybrid-report]{margin-left:clamp(16px,3vw,43px)!important;margin-right:clamp(16px,3vw,43px)!important}
 .hybrid-footer{padding-left:clamp(16px,3vw,43px);padding-right:clamp(16px,3vw,43px)}
 
-#matrix-view .matrix-controls-row .fit-micro .hybrid-button{font-size:8px;padding-inline:2px}
-#matrix-view .matrix-controls-row .fit-micro .matrix-filter-controls .range-toggle-button,#matrix-view .matrix-controls-row .fit-micro .matrix-filter-controls .axis-button{font-size:8px!important;padding-inline:1px!important}
+#matrix-view .matrix-controls-row .fit-small .hybrid-button{font-size:10px;min-width:24px}
+#matrix-view .matrix-controls-row .fit-micro{--matrix-filter-size:clamp(8px,2.5vw,10px)}
+#matrix-view .matrix-controls-row .fit-micro .hybrid-button{padding-inline:calc(var(--matrix-filter-size) - 6px)}
+#matrix-view .matrix-controls-row .fit-micro .matrix-filter-controls :is(.range-toggle-button,.axis-button){font-size:var(--matrix-filter-size)!important;padding-inline:calc(var(--matrix-filter-size) - 7px)!important}
 #matrix-view .matrix-controls-row .fit-micro .matrix-filter-controls .range-toggle,#matrix-view .matrix-controls-row .fit-micro .matrix-filter-controls .axis-switch{padding:1px!important;gap:0!important}
 #matrix-view .matrix-controls-row .fit-micro .hybrid-date-picker label{width:24px}
 

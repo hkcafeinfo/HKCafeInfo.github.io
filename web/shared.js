@@ -796,7 +796,7 @@
       if (status) add(record.story_source || record.cancellation_source, record, status);
     }
     const shortNames = names => {
-      const unique = [...new Set(names.filter(Boolean))];
+      const unique = [...new Set(names.filter(Boolean).map(displayName))];
       if (!unique.length) return "";
       if (onlyName) return unique[0];
       if (unique.length > 2) return `${unique.length}人`;
@@ -818,8 +818,8 @@
       }));
       for (const status of entry.statuses) categorySet.add(status);
       const nameText = shortNames(entry.records.map(record => record.name));
-      const namesFor = predicate => [...new Set(entry.records.filter(predicate).map(record => record.name).filter(Boolean))].join("、");
-      const sourceNames = [...new Set(entry.records.filter(record => sourceKey(record.source) === entryKey || (record.retain_story_evidence && sourceKey(record.story_source) === entryKey)).map(record => record.name).filter(Boolean))];
+      const namesFor = predicate => [...new Set(entry.records.filter(predicate).map(record => displayName(record.name)).filter(Boolean))].join("、");
+      const sourceNames = [...new Set(entry.records.filter(record => sourceKey(record.source) === entryKey || (record.retain_story_evidence && sourceKey(record.story_source) === entryKey)).map(record => displayName(record.name)).filter(Boolean))];
       const extraNames = namesFor(record => record.story_status === "extra" && sourceKey(record.story_source) === entryKey);
       const absentNames = namesFor(record => record.story_status === "absent" && sourceKey(record.story_source) === entryKey);
       const markers = [];

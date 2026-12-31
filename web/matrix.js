@@ -37,6 +37,7 @@
   const saved = (() => { if (!isReload) return {}; try { return JSON.parse(sessionStorage.getItem("hkcafeinfo-matrix-v1") || "{}"); } catch { return {}; } })();
   const state = { across: saved.across === "shops" ? "shops" : "dates", range: saved.range === "future" ? "future" : "all", search: saved.search || "", person: saved.person || null, focusTarget: null };
   let focusTodayOnNextRender = state.across === "dates";
+  let focusDate = today;
   let firstRender = true;
   let stopProgressive = () => {};
   let pendingJump = null;
@@ -654,7 +655,8 @@
     viewport.scrollLeft = previousScroll;
     if (focusTodayOnNextRender && state.across === "dates") {
       focusTodayOnNextRender = false;
-      const todayHeading = matrix.querySelector(`.matrix-colhead[data-date="${today}"]`);
+      const todayHeading = matrix.querySelector(`.matrix-colhead[data-date="${focusDate}"]`);
+      focusDate = today;
       if (todayHeading) {
         const viewportLeft = viewport.getBoundingClientRect().left;
         const rowLabelWidth = matrix.querySelector(".matrix-rowhead")?.getBoundingClientRect().width || 0;
@@ -683,7 +685,7 @@
       if (item) oldHeights.set(axis === "dates" ? item.dataset.shop : item.dataset.date, row.getBoundingClientRect().height);
     }
     const initialColumnWidth = matrix.querySelector(".matrix-colhead")?.getBoundingClientRect().width || 252;
-    const focusIndex = shownDates.indexOf(position?.date || (focusTodayOnNextRender ? today : pendingJump));
+    const focusIndex = shownDates.indexOf(position?.date || (focusTodayOnNextRender ? focusDate : pendingJump));
     const initialIndex = focusIndex >= 0 ? focusIndex : (axis === "dates" ? Math.floor(previousScroll / initialColumnWidth) : 0);
     const seed = shownDates.slice(Math.max(0, initialIndex - 2), initialIndex + Math.ceil(viewport.clientWidth / initialColumnWidth) + 4);
     // Start the foreground download while the inexpensive table shells are built.
@@ -946,7 +948,8 @@
   window.addEventListener("hkcafeinfo:person", (event) => { state.person = event.detail; state.search = ""; state.range = "future"; $("name-search").value = ""; persist(); render(); requestAnimationFrame(() => $("matrix-view").scrollIntoView({ block: "start", behavior: "smooth" })); });
   window.addEventListener("maid:visibility-change", render);
   window.addEventListener("hkcafeinfo:view-change", () => { if ($("matrix-view").hidden) stopProgressive(); updateSticky(); });
-  window.addEventListener("hkcafeinfo:reset-view", () => {
+  window.addEventListener("hkcafeinfo:reset-view", event => {
+    focusDate = dates.includes(event.detail?.date) ? event.detail.date : today;
     state.search = ""; state.person = null; state.range = "all"; state.across = "dates";
     focusTodayOnNextRender = true;
     $("name-search").value = "";

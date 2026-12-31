@@ -208,14 +208,13 @@
     for (const eventName of HKCI.activityTitles(shift, shop)) {
       element.append(HKCI.isBookingTitle(eventName) ? HKCI.bookingPlaceholder(shop, date, shift) : make("div", "event-name", eventName));
     }
-    let count = 0, kitchenCount = 0;
+    let count = 0, kitchenCount = 0, presentCount = 0;
     const kitchenOnlyNames = new Set(shift.kitchen_only_names || []);
     for (const [, roleGroups] of HKCI.rosterGroups(shift, shop.shop)) {
       for (const [role, names, rolesByName] of roleGroups) {
       const matched = names.filter((name) => shop.shop.toLocaleLowerCase().includes(search) || HKCI.matchesPerson(data, shop.shop, name, search));
       if (!matched.length) continue;
       count += matched.length;
-      kitchenCount += matched.filter(name => kitchenOnlyNames.has(name)).length;
       const group = make("div", "role-group");
       if (role !== null) group.append(make("div", "role-name", HKCI.roleLabel(shop.shop, role)));
       const tags = make("div", "person-tags");
@@ -223,6 +222,10 @@
         const sourceRole = rolesByName?.get(name) ?? role;
         const attendance = shift.attendance_records?.find(record => record.name === name && (sourceRole === null ? (!record.role || record.role === shift.characters?.[name]) : HKCI.canonicalRole(record.role) === sourceRole)) || {};
         const cancelled = attendance.story_status === "absent" || Boolean(attendance.cancelled);
+        if (!cancelled) {
+          presentCount++;
+          if (kitchenOnlyNames.has(name)) kitchenCount++;
+        }
         const storyLabel = "（已取消）";
         const tag = make("button", `person-tag${shift.review_names?.[name] ? " needs-review" : ""}${cancelled ? " cancelled-person" : ""}`, "");
         tag.type = "button";
@@ -245,7 +248,7 @@
     }
     if (shift.notes && !shift.notes.includes("貼文列出日程，時段為當日營業時間，個別人員更期未逐一註明")) element.append(make("p", "card-note", shift.notes));
     const foot = make("div", "card-foot");
-    if (count) foot.append(make("span", "headcount", count === kitchenCount ? `${count} 位廚房職` : `${count - kitchenCount} 位${HKCI.staffTerm(shop.shop)}`));
+    if (count) foot.append(make("span", "headcount", presentCount > 0 && presentCount === kitchenCount ? `${presentCount} 位廚房職` : `${presentCount - kitchenCount} 位${HKCI.staffTerm(shop.shop)}`));
     const sources = HKCI.rosterSourceLinks(shift);
     if (sources) foot.append(sources);
     if (foot.childElementCount) element.append(foot);
@@ -319,7 +322,10 @@
         if (shifts.length) {
           for (const shift of shifts) {
             const result = card(shop, shift, date);
-            if (result.count || shift.private_booking_notice || HKCI.isBookingTitle(shift.event_name)) {
+            if (result.count || shift.private_booking_notice || shift.event_name || HKCI.isBookingTitle(shift.event_name)) {
+              if (!result.count && shift.event_name && !shift.private_booking_notice && !HKCI.isBookingTitle(shift.event_name)) {
+                (result.element.querySelector(".event-name:last-of-type") || result.element.querySelector(".event-name") || result.element.querySelector(".card-head"))?.after(make("p", "missing-copy", HKCI.missingRosterText(date)));
+              }
               grid.append(result.element);
               if (!data.schedule?.[shop.shop]?.[date]?.[0]) cards++;
               if (!data.schedule) people += result.count;
@@ -503,9 +509,10 @@
   }
   function chooseView(mode) {
     search = ""; nodes.search.value = ""; nodes.dates.hidden = false;
-    selectedDate = allDates.includes(today) ? today : (allDates.find((date) => date > today) || allDates.at(-1) || "all");
+    const picked = document.querySelector("input[data-hybrid-date]")?.value;
+    if (picked && /^\d{4}-\d{2}-\d{2}$/.test(picked)) selectedDate = picked;
     renderDates(); renderCards();
-    window.dispatchEvent(new Event("hkcafeinfo:reset-view"));
+    window.dispatchEvent(new CustomEvent("hkcafeinfo:reset-view", {detail:{date:selectedDate}}));
     showView(mode);
   }
   $("show-events").addEventListener("click", () => chooseView("events"));
@@ -562,7 +569,7 @@
           // solely of the same sessions; preserve any extra announcement.
           const remainder = (shift.notes || "").replace(sessionPattern, "").replace(/[活動分時間場次：:、；。\s]/g, "");
           if (!remainder) result.querySelector(".card-note")?.remove();
-        } else times.textContent = shift.hours || "時間未註明";
+        } else times.textContent = shift.event_hours || shift.hours || "時間未註明";
         hours?.remove();
         const timeSection = make("section", "event-card-detail-section");
         timeSection.append(make("strong", "event-card-detail-label", "活動時間"), times);

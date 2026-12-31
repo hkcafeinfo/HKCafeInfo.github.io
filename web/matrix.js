@@ -295,7 +295,11 @@
       let totalCount = 0;
       for (const current of shifts) {
       const block = make("div", "matrix-shift-block");
-      if (separateArt && current.is_event) HKCI.eventArt(data, shop, current, block);
+      if (separateArt) {
+        // Keep the separator in its own session's paint layer, above the adjacent poster.
+        block.style.position = "relative";
+        if (current.is_event) HKCI.eventArt(data, shop, current, block);
+      }
       const titles = HKCI.activityTitles(current, shop);
       const booking = titles.some(HKCI.isBookingTitle);
       if (booking) block.append(HKCI.bookingPlaceholder(shop, date, current));

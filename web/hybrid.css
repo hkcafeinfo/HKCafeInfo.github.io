@@ -494,8 +494,8 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
   position:fixed; top:43%; left:50%; transform:translate(-50%,-50%);
   z-index:1000; pointer-events:none; display:flex; align-items:center; gap:.65em;
   padding:.75em 1.15em; white-space:nowrap; border-radius:2em;
-  background:var(--theme-soft,#fff); color:var(--theme-dark,#513328);
-  border:1px solid var(--theme-line,#ddd); box-shadow:0 4px 16px #0001;
+  background:var(--theme-soft); color:var(--theme-dark);
+  border:1px solid var(--theme-line); box-shadow:var(--ui-loading-shadow);
   font-size:15px; font-weight:600; animation:cafe-appear .16s .12s backwards;
 }
 .cafe-loading::before {

@@ -15,6 +15,7 @@
   --ui-soft:var(--theme-soft); --ui-tint:var(--theme-tint);
   --ui-chip:var(--theme-chip); --ui-chip-text:var(--theme-focus-ink);
   --ui-border:var(--theme-line);
+  --ui-loading-shadow:0 4px 16px #0001;
   --ui-border-strong:color-mix(in srgb,var(--theme-line) 65%,var(--theme-main));
   --ui-focus:var(--theme-accent); --ui-shadow:var(--theme-ink); --ui-scrim:var(--theme-scrim);
 }

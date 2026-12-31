@@ -290,10 +290,12 @@
     if (shift) {
       const arts = [...new Map(shifts.flatMap(item => item.event_arts || (item.event_art ? [item.event_art] : []))
         .map(item => [item.image_path, item])).values()];
-      HKCI.eventArt(data, shop, arts.length > 1 ? {event_art: arts[0], event_arts: arts} : shift, node);
+      const separateArt = HKCI.separateShiftArt(shifts);
+      if (!separateArt) HKCI.eventArt(data, shop, arts.length ? {event_art: arts[0], event_arts: arts} : shift, node);
       let totalCount = 0;
       for (const current of shifts) {
       const block = make("div", "matrix-shift-block");
+      if (separateArt && current.is_event) HKCI.eventArt(data, shop, current, block);
       const titles = HKCI.activityTitles(current, shop);
       const booking = titles.some(HKCI.isBookingTitle);
       if (booking) block.append(HKCI.bookingPlaceholder(shop, date, current));

@@ -584,6 +584,11 @@
   }
   const eventArtTimers = new Map();
   let eventArtCleanupObserver = null;
+  // A standalone poster cannot cover a normal or theme-week session on the same date.
+  // Two standalone sessions keep the shared five-second rotation.
+  function separateShiftArt(shifts) {
+    return shifts.length > 1 && shifts.some(s => s.is_event) && shifts.some(s => !s.is_event);
+  }
   function eventArt(data, shop, shift, node) {
     const event = shift?.event_name;
     const indexed = shift && Object.hasOwn(shift, "event_art");
@@ -959,5 +964,5 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
 })();

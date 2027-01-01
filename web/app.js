@@ -619,7 +619,7 @@
         }
         result.insertBefore(details, foot || bookingNotice);
         const source = foot?.querySelector("a");
-        if (source) source.textContent = "來源 ↗";
+        if (source && !source.dataset.storyArchive) source.textContent = "來源 ↗";
         const calendar = make("time", "event-calendar");
         calendar.dateTime = shift.date;
         calendar.setAttribute("aria-label", `${shift.date} ${dateLabel(shift.date).weekday}`);

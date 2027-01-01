@@ -757,8 +757,9 @@
     const now = Date.now();
     const localEvidencePath = value => {
       const path = String(value || "").replace(/^\/+/, "");
-      return /^data\/(?:story_evidence|cancellation_images)\/[A-Za-z0-9._-]+$/i.test(path) ? path : "";
+      return /^data\/(?:story_evidence|cancellation_images)\/[A-Za-z0-9_-][A-Za-z0-9._-]*$/i.test(path) ? path : "";
     };
+    const sourceTarget = value => instagram(value) || (localEvidencePath(value) ? `/${localEvidencePath(value)}` : "");
     const sourceKey = value => {
       const url = instagram(value);
       if (!url) {
@@ -771,13 +772,25 @@
     // Resolve each person before grouping. A weekly post may cover just some
     // of the names on one Story, or replace several expired Stories at once.
     const substitute = row => {
-      if (!row?.source_expires_at || !row.source_fallback ||
-          !/^https:\/\/(?:www\.)?instagram\.com\/(?:(?:[\w.]+\/)?(?:p|reel)\/[\w-]+|stories\/highlights\/\d+)\/?$/.test(row.source_fallback)) return "";
+      if (!row?.source_expires_at ||
+          !/^https:\/\/(?:www\.)?instagram\.com\/stories\/(?!highlights\/)[\w.]+\/\d+\/?(?:\?.*)?$/.test(row.source)) return "";
       if (row.story_source_backup && sourceKey(row.source) === sourceKey(row.story_source)) return "";
-      return row.source_fallback;
+      if (/^https:\/\/(?:www\.)?instagram\.com\/(?:(?:[\w.]+\/)?(?:p|reel)\/[\w-]+|stories\/highlights\/\d+)\/?$/.test(row.source_fallback))
+        return row.source_fallback;
+      return /^data\/story_evidence\/[a-f0-9]{64}\.(?:jpg|jpeg|png|webp)$/.test(row.source_backup)
+        ? `/${row.source_backup}` : "";
     };
-    const resolve = row => now >= Date.parse(row?.source_expires_at) && substitute(row)
-      ? {...row, source:row.source_fallback, source_expires_at:"", source_fallback:""} : row;
+    const resolve = row => {
+      const source = now >= Date.parse(row?.source_expires_at) && substitute(row);
+      if (!source) return row;
+      // When the same public addition is also the approved citation for a
+      // personal Story, keep one change link with its own expiry and marker.
+      if (source === `/${row.story_source_backup}` && row.story_source && row.story_source_expires_at
+          && (row.story_status === "extra" || row.story_status === "absent" || row.retain_story_evidence)) {
+        return {...row, source:row.story_source, source_expires_at:"", source_fallback:""};
+      }
+      return {...row, source, source_expires_at:"", source_fallback:"", source_backup:""};
+    };
     const original = shift?.attendance_records || [];
     const allRecords = original.map(resolve);
     const records = onlyName ? allRecords.filter(record => record.name === onlyName) : allRecords;
@@ -786,9 +799,9 @@
     const groupBySource = sourceRecords => {
       const grouped = new Map();
       for (const record of sourceRecords) {
-      const key = sourceKey(record.source);
-      if (key) {
-          if (!grouped.has(key)) grouped.set(key, { url: instagram(record.source), facts: new Set(), records: [] });
+        const key = sourceKey(record.source);
+        if (key) {
+          if (!grouped.has(key)) grouped.set(key, { url: sourceTarget(record.source), facts: new Set(), records: [] });
           grouped.get(key).facts.add(facts(record));
           grouped.get(key).records.push(record);
         }
@@ -798,7 +811,7 @@
     const allBySource = groupBySource(allRecords);
     const bySource = onlyName ? groupBySource(records) : allBySource;
     const primaryIndex = original.findIndex(row => row.source && row.source === shift?.source);
-    const primary = instagram(primaryIndex < 0 ? resolve(shift)?.source : allRecords[primaryIndex].source)
+    const primary = sourceTarget(primaryIndex < 0 ? resolve(shift)?.source : allRecords[primaryIndex].source)
       || bySource.values().next().value?.url || "";
     const primaryKey = sourceKey(primary);
     // Decide which post is the main roster from the complete shift. A person-card
@@ -814,7 +827,7 @@
     const add = (url, record, status = "") => {
       const key = sourceKey(url);
       if (!key) return;
-      const target = instagram(url) || (localEvidencePath(url) ? `/${localEvidencePath(url)}` : "");
+      const target = sourceTarget(url);
       if (!selected.has(key)) selected.set(key, { url: target, records: [], statuses: new Set() });
       const entry = selected.get(key);
       if (record && !entry.records.includes(record)) entry.records.push(record);
@@ -867,8 +880,6 @@
       if (absentNames) markers.push(`➖${absentNames}`);
       const kind = extraNames && absentNames ? "mixed" : extraNames ? "extra" : absentNames ? "absent" : "normal";
       const dutyLabel = entryKey === mainRosterKey ? "當值" : sourceNames.length ? `${sourceNames.join("&")}當值` : "更表";
-      const label = `${markers.join("　") || dutyLabel} ↗`;
-      const description = `${[...categorySet].join("、") || "更表來源"}${sourceNames.length ? `：${sourceNames.join("、")}` : nameText ? `：${nameText}` : ""}`;
       const proof = entry.records.find(record => sourceKey(record.story_source) === entryKey
         && record.story_source_backup && record.story_source_expires_at);
       const originalRow = entry.records.find(r=>r.source_expires_at && sourceKey(r.source)===entryKey)
@@ -877,9 +888,22 @@
         ? `/${proof.story_source_backup}` : substitute(originalRow);
       const expiresAt = proof?.story_source_expires_at || originalRow?.source_expires_at || "";
       const expired = expiresAt && now >= Date.parse(expiresAt);
+      const storyArchive = entry.url.startsWith("/data/story_evidence/") ||
+        Boolean(expired && proof && entry.records.some(r => r.source_backup === proof.story_source_backup));
+      const archiveHas = type => storyArchive && (entry.records.length
+        ? entry.records.some(record => record.source_backup_kind === type)
+        : shift?.source_backup_kind === type);
+      const dateConflict = archiveHas("date_conflict");
+      const archiveLabel = dateConflict ? "來源日期不符" : archiveHas("excerpt") ? "Story 摘錄" : storyArchive ? "Story 來源" : "";
+      const archiveNames = !onlyName && (dateConflict || entryKey !== mainRosterKey) ? nameText : "";
+      const marker = markers.join("　");
+      const label = storyArchive ? `${[marker || archiveNames, archiveLabel].filter(Boolean).join(" ")} ↗` : `${marker || dutyLabel} ↗`;
+      const description = `${archiveLabel ? archiveLabel + "，" : ""}${[...categorySet].join("、") || "更表來源"}${sourceNames.length ? `：${sourceNames.join("、")}` : nameText ? `：${nameText}` : ""}`;
       const unavailable = Boolean(expired && !backupUrl);
       const unavailableLabel = expiresAt === "1970-01-01T00:00:00Z" ? "來源待核" : "來源已過期";
       return { url: entry.url, href: expired ? backupUrl : entry.url, unavailable,
+        ...(storyArchive ? {storyArchive} : {}),
+        ...(dateConflict ? {dateConflict} : {}),
         backupUrl, expiresAt, label:unavailable ? unavailableLabel : label, description, kind };
     });
   }
@@ -928,6 +952,7 @@
       const link = document.createElement("a"); link.href = entry.href;
       link.classList.add(`source-${entry.kind}`);
       link.target = "_blank"; link.rel = "noopener noreferrer";
+      if (entry.storyArchive) link.dataset.storyArchive = "true";
       if (entry.expiresAt && entry.href === entry.url) {
         link.dataset.storySourceUrl = entry.url;
         link.dataset.storyBackupUrl = entry.backupUrl;

@@ -898,6 +898,10 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 .matrix-cell-foot{flex-wrap:wrap;align-items:flex-start}
 .matrix-cell-foot>.matrix-shift-hours{white-space:normal;overflow-wrap:normal;word-break:normal;flex:1 1 0;min-width:min-content}
 .matrix-cell-foot>.roster-source-links{margin-left:auto;flex:1 1 0;max-width:100%;min-width:min-content}
+/* A shared citation moves below the hours before any individual name shrinks. */
+.matrix-cell-foot>.roster-source-links:has(.source-duty-name){flex-basis:min-content;min-width:0}
+.roster-source-links a:has(.source-duty-name){min-width:0}
+.roster-source-links .source-duty-name{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 
 /* Date-across shop information starts at the top of its full-height sticky cell. */
 .matrix-rowhead.matrix-shop-rowhead{justify-content:flex-start}

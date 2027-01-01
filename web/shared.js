@@ -915,6 +915,8 @@
       const unavailable = Boolean(expired && !backupUrl);
       const unavailableLabel = expiresAt === "1970-01-01T00:00:00Z" ? "來源待核" : "來源已過期";
       const button = { url: entry.url, href: expired ? backupUrl : entry.url, unavailable,
+        ...(sourceNames.length > 1 && !unavailable && label === sourceNames.join("&") + "當值 ↗"
+          ? {dutyNames:sourceNames} : {}),
         ...(storyArchive ? {storyArchive} : {}),
         ...(dateConflict ? {dateConflict} : {}),
         backupUrl, expiresAt, label:unavailable ? unavailableLabel : label, description, kind };
@@ -987,7 +989,16 @@
           if (updated) wrap.replaceWith(updated);
         });
       }
-      link.textContent = entry.label;
+      if (entry.dutyNames) {
+        entry.dutyNames.forEach((name, i) => {
+          if (i) link.append("&");
+          const part = document.createElement("span");
+          part.className = "source-duty-name";
+          part.textContent = name;
+          link.append(part);
+        });
+        link.append("當值 ↗");
+      } else link.textContent = entry.label;
       link.title = entry.description;
       link.setAttribute("aria-label", `${entry.description}，查看來源`);
       wrap.append(link);

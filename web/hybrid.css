@@ -535,7 +535,6 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 .hybrid-result-group details.compare-toggle{margin:0 0 12px;padding:0;border:0;border-radius:0;background:transparent}
 .hybrid-result-group .compare-toggle>summary{margin:0;font-size:13px;color:var(--ui-primary);font-weight:600;cursor:pointer;line-height:36px}
 .source-unavailable{font-size:9px;line-height:1.5;white-space:nowrap;color:var(--ui-text)}
-.dated-roster-notice>a+a{margin-inline-start:6px}
 .search-compare button,.search-schedule button{text-align:left;font:inherit;font-size:12px;line-height:1.5;color:var(--ui-text);cursor:pointer;min-width:0;overflow-wrap:anywhere}
 .search-compare button{background:var(--ui-soft);border:1px solid var(--ui-border);padding:9px 12px;border-radius:10px;display:grid;gap:2px}
 .search-schedule{width:100%;margin-top:8px}

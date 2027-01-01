@@ -449,26 +449,27 @@
     // A named roster is a concrete exception. Empty event cards are not.
     return !Object.values(shift?.groups || {}).some((names) => names?.length);
   }
+  function noticeSource(source, title) {
+    const href = instagram(source);
+    if (!href) return null;
+    const link = document.createElement("a");
+    link.className = "closed-source";
+    link.href = href;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.textContent = "來源 ↗";
+    link.setAttribute("aria-label", (title || "公告") + "，查看來源");
+    return link;
+  }
   function dateNoticeView(item) {
     if (item.title === "訂場活動告示") return privateBookingNoticeView(item.detail);
     const node = document.createElement("div");
     node.className = "dated-roster-notice";
-    for (const text of [item.title, item.detail]) {
+    for (const text of [item.title, item.detail].filter(Boolean)) {
       const line = document.createElement("div");
       line.textContent = text;
       node.append(line);
     }
-    try {
-      const url = new URL(item.source);
-      if (url.protocol === "https:" && url.hostname === "www.instagram.com") {
-        const link = document.createElement("a");
-        link.href = url.href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "來源 ↗";
-        node.append(link);
-      }
-    } catch { /* optional source */ }
     return node;
   }
   function isBookingTitle(title) {
@@ -511,48 +512,70 @@
     } else node.textContent = text || "";
     return node;
   }
-  // Only merge unqualified closure notices. Preserve any explanation and every distinct source.
+  // Group only equivalent facts within one shop/day. Keep all evidence in
+  // the original records; choose one public citation per distinct message.
+  function closureReason(item) {
+    if (String(item.detail || "").trim()) return null;
+    const title = (item.title || "").replace(/\s/g, "").replace(/[。！!]$/, "");
+    const match = title.match(/^(元旦|冬至|是日|本日|今日|全日)?(?:休息|休業|公休|店休|休店|暫停開放|暫停營業)(?:一日|一天)?$/);
+    if (!match && title !== "一次性休息日") return null;
+    return /^(元旦|冬至)$/.test(match?.[1]) ? match[1] : "";
+  }
+  function noticeRank(item) {
+    const url = instagram(item.source);
+    if (!url) return 0;
+    const path = new URL(url).pathname;
+    const post = /^\/(?:[\w.]+\/)?(?:p|reel)\/[\w-]+\/?$/.test(path);
+    return (post ? 6 : path.startsWith("/stories/highlights/") ? 4 : 2) + (closureReason(item) ? 1 : 0);
+  }
   function combineClosures(items) {
-    const closure = item => !String(item.detail || "").trim() &&
-      /^(?:元旦|是日|本日|今日)?(?:休息|休業|公休|店休|休店)(?:一日|一天)?[。！! ]?$/.test(item.title || "");
-    const matches = items.filter(closure);
-    if (matches.length < 2) return items;
-    const label = matches.find(item => /^元旦/.test(item.title)) || matches[0];
-    const sources = [...new Set(matches.map(item => instagram(item.source)).filter(Boolean))];
-    return items.filter(item => !closure(item) || item === matches[0])
-      .map(item => item === matches[0] ? {...label, sources} : item);
+    const reasons = new Set(items.map(closureReason).filter(Boolean));
+    const groups = new Map();
+    for (const item of items) {
+      const reason = closureReason(item);
+      const key = JSON.stringify(reason === null
+        ? ["notice", item.title?.trim(), (item.detail || "").trim()]
+        : ["closed", reasons.size > 1 ? reason : ""]);
+      if (!groups.has(key)) groups.set(key, {primary:item, holiday:reason});
+      const group = groups.get(key);
+      if (reason) group.holiday = reason;
+      if (noticeRank(item) > noticeRank(group.primary)) group.primary = item;
+    }
+    return [...groups.values()].map(({primary, holiday}) => {
+      const notice = {...primary, source:instagram(primary.source)};
+      return holiday === null ? notice : {...notice, closure:true, title:(holiday || "是日") + "休息"};
+    });
+  }
+  function dateNoticePlan(shop, date) {
+    const all = (shop.date_notices || []).filter(item => item.date === date);
+    const meaningful = all.filter(item => !/^(?:營業時間|活動時間|治療時間)$/.test(item.title || ""));
+    const rows = combineClosures(meaningful.length ? meaningful : all.slice(0, 1));
+    const callouts = rows.filter(item => item.title === "訂場活動告示");
+    const notices = rows.filter(item => item.title !== "訂場活動告示");
+    const closure = rows.length === 1 && rows[0].closure ? rows[0] : null;
+    const booking = notices.length > 0 && notices.every(item => isBookingTitle(item.title));
+    const messages = booking ? notices.filter(item => item.detail && !/^不對外(?:開放|營業)。?$/.test(item.detail))
+      .map(item => ({...item, title:""})) : notices;
+    const links = new Map();
+    for (const item of notices) {
+      if (!item.source) continue;
+      const key = new URL(item.source).pathname.replace(/\/$/, "");
+      if (!links.has(key)) links.set(key, item);
+    }
+    return {closure, booking, messages, callouts, sources:[...links.values()]};
   }
   function dateNoticesView(shop, date) {
+    const {closure, booking, messages, callouts, sources} = dateNoticePlan(shop, date);
+    if (closure) return closedNotice(shop, closure);
     const node = document.createElement("div");
     node.className = "date-notices-stack";
-    const items = (shop.date_notices || []).filter(item => item.date === date &&
-      !/^(?:營業時間|活動時間|治療時間)$/.test(item.title || ""));
-    const notices = items.filter(item => item.title !== "訂場活動告示");
-    const booking = notices.length && notices.every(item => isBookingTitle(item.title));
-    if (booking) {
-      node.append(bookingPlaceholder(shop, date));
-      for (const item of notices) {
-        const view = dateNoticeView(item);
-        if (item.detail && !/^不對外(?:開放|營業)。?$/.test(item.detail)) view.firstChild.remove();
-        else if (view.querySelector("a")) view.replaceChildren(view.querySelector("a"));
-        else continue;
-        node.append(view);
-      }
-    } else for (const item of combineClosures(notices)) {
-      const view = dateNoticeView(item);
-      if (item.sources) {
-        view.querySelector("a")?.remove();
-        item.sources.forEach(source => {
-          const link = dateNoticeView({source}).querySelector("a");
-          if (link) view.append(link);
-        });
-      }
-      node.append(view);
-    }
-    for (const item of items) if (item.title === "訂場活動告示") node.append(dateNoticeView(item));
-    if (!node.childElementCount) {
-      const item = dateNotice(shop, date);
-      if (item) node.append(dateNoticeView(item));
+    if (booking) node.append(bookingPlaceholder(shop, date));
+    for (const item of [...messages, ...callouts]) node.append(dateNoticeView(item));
+    if (sources.length) {
+      const footer = document.createElement("div");
+      footer.className = "notice-sources";
+      for (const item of sources) footer.append(noticeSource(item.source, item.title));
+      node.append(footer);
     }
     return node;
   }
@@ -560,7 +583,7 @@
     const day = new Date(`${date}T12:00:00Z`).getUTCDay();
     return (shop.closed_weekdays || []).includes(day);
   }
-  function closedNotice(shop) {
+  function closedNotice(shop, closure = null) {
     const node = document.createElement("div");
     node.className = "closed-notice";
     const main = document.createElement("span");
@@ -569,11 +592,11 @@
     illustration.className = "closed-illustration";
     illustration.setAttribute("aria-hidden", "true");
     const title = document.createElement("strong");
-    title.textContent = "是日公休";
+    title.textContent = closure?.title || "是日公休";
     main.append(illustration, title);
     const weekdayNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
     const weekdays = [...new Set(shop.closed_weekdays || [])].sort((a, b) => a - b);
-    if (weekdays.length) {
+    if (!closure && weekdays.length) {
       const ranges = [];
       for (const day of weekdays) {
         const previous = ranges.at(-1);
@@ -589,18 +612,8 @@
       main.append(detail);
     }
     node.append(main);
-    try {
-      const url = new URL(shop.source);
-      if (url.protocol === "https:" && url.hostname === "www.instagram.com") {
-        const link = document.createElement("a");
-        link.className = "closed-source";
-        link.href = url.href;
-        link.target = "_blank";
-        link.rel = "noopener noreferrer";
-        link.textContent = "來源 ↗";
-        node.append(link);
-      }
-    } catch { /* optional source */ }
+    const link = noticeSource(closure ? closure.source : shop.source, title.textContent);
+    if (link) node.append(link);
     return node;
   }
   const eventArtTimers = new Map();
@@ -1050,7 +1063,7 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, dateNoticePlan, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
 })();
 // Shared data decisions keep the static and React search views in step.
 window.HKCISearch = (() => {

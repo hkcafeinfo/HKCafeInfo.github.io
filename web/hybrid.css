@@ -532,8 +532,8 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 .search-shop>.hybrid-button,.search-more{font-size:12px;min-height:38px;white-space:nowrap}
 .search-more{display:block;margin:12px auto}
 .search-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:6px;margin:0 0 16px}
-.compare-toggle{margin:0 0 12px}
-.compare-toggle summary{font-size:13px;color:var(--ui-primary);font-weight:600;cursor:pointer;line-height:36px}
+.hybrid-result-group details.compare-toggle{margin:0 0 12px;padding:0;border:0;border-radius:0;background:transparent}
+.hybrid-result-group .compare-toggle>summary{margin:0;font-size:13px;color:var(--ui-primary);font-weight:600;cursor:pointer;line-height:36px}
 .source-unavailable{font-size:9px;line-height:1.5;white-space:nowrap;color:var(--ui-text)}
 .dated-roster-notice>a+a{margin-inline-start:6px}
 .search-compare button,.search-schedule button{text-align:left;font:inherit;font-size:12px;line-height:1.5;color:var(--ui-text);cursor:pointer;min-width:0;overflow-wrap:anywhere}

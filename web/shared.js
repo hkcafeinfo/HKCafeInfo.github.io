@@ -855,7 +855,7 @@
       if (unique.length > 2) return `${unique.length}人`;
       return unique.join("、");
     };
-    return [...selected.values()].map(entry => {
+    return [...selected.values()].flatMap(entry => {
       const entryKey = sourceKey(entry.url);
       const categorySet = new Set(entry.records.map(record => {
         const storyKey = sourceKey(record.story_source);
@@ -901,10 +901,21 @@
       const description = `${archiveLabel ? archiveLabel + "，" : ""}${[...categorySet].join("、") || "更表來源"}${sourceNames.length ? `：${sourceNames.join("、")}` : nameText ? `：${nameText}` : ""}`;
       const unavailable = Boolean(expired && !backupUrl);
       const unavailableLabel = expiresAt === "1970-01-01T00:00:00Z" ? "來源待核" : "來源已過期";
-      return { url: entry.url, href: expired ? backupUrl : entry.url, unavailable,
+      const button = { url: entry.url, href: expired ? backupUrl : entry.url, unavailable,
         ...(storyArchive ? {storyArchive} : {}),
         ...(dateConflict ? {dateConflict} : {}),
         backupUrl, expiresAt, label:unavailable ? unavailableLabel : label, description, kind };
+      // A post excerpt is a companion to its exact, visible IG link. Never
+      // promote it into a citation or share it with a different person's card.
+      if (button.href !== entry.url || !/^https:\/\/www\.instagram\.com\/(?:p|reel)\/[\w-]+\/$/.test(entry.url))
+        return [button];
+      const cited = entry.records.filter(r => r.source === entry.url && r.post_excerpt_url === entry.url
+        && /^data\/story_evidence\/[a-f0-9]{64}\.png$/.test(r.post_excerpt));
+      if (!cited.length || cited.some(r => r.post_excerpt !== cited[0].post_excerpt)) return [button];
+      const href = `/${cited[0].post_excerpt}`;
+      const names = shortNames(cited.map(r => r.name));
+      return [button, {url:href, href, postExcerptOf:entry.url, unavailable:false, backupUrl:"", expiresAt:"",
+        label:"帖文摘錄 ↗", description:names ? `帖文摘錄：${names}` : "帖文摘錄", kind:"normal"}];
     });
   }
   function rosterSources(shift) {

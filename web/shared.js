@@ -449,8 +449,21 @@
   }
   function closedForDisplay(shop, date, shift) {
     if (!closed(shop, date) || explicitlyOpen(shop, date)) return false;
+    // A dated notice carries its own reason and citation, even on a weekly day off.
+    if (dateNotice(shop, date) && dateNoticePlan(shop, date).hasRest) return false;
     // A named roster is a concrete exception. Empty event cards are not.
     return !Object.values(shift?.groups || {}).some((names) => names?.length);
+  }
+  function displayShifts(shop, date) {
+    const shifts = (shop?.shifts || []).filter(item => item.date === date);
+    // A theme-week title alone is not a roster. Never cover a real session,
+    // pending roster, private booking or attendance with a day-off illustration.
+    if (!shifts.length || shifts.some(s => s.is_event || s.private_booking_notice ||
+        s.booking_placeholder || isBookingTitle(s.event_name) || s.attendance_records?.length ||
+        Object.values(s.groups || {}).some(names => names?.length)) ||
+        shop.unresolved?.some(item => item.date === date)) return shifts;
+    const notice = dateNoticePlan(shop, date).closure;
+    return notice && !notice.partial ? [] : shifts;
   }
   function noticeSource(source, title) {
     const href = instagram(source);
@@ -518,11 +531,10 @@
   // Group only equivalent facts within one shop/day. Keep all evidence in
   // the original records; choose one public citation per distinct message.
   function closureReason(item) {
-    if (String(item.detail || "").trim()) return null;
-    const title = (item.title || "").replace(/\s/g, "").replace(/[。！!]$/, "");
-    const match = title.match(/^(元旦|冬至|是日|本日|今日|全日)?(?:休息|休業|公休|店休|休店|暫停開放|暫停營業)(?:一日|一天)?$/);
-    if (!match && title !== "一次性休息日") return null;
-    return /^(元旦|冬至)$/.test(match?.[1]) ? match[1] : "";
+    const title = (item.title || "").normalize("NFKC").replace(/\s/g, "").replace(/[。!]$/, "").replace(/(?:公告|通知|告示)$/, "");
+    if (/^(?:一次性休息日|closed|dayoff)$/i.test(title)) return "";
+    const match = title.match(/^(元旦|冬至|聖誕節?|新年|農曆新年|中秋節?|春節|復活節|端午節|除夕)?(?:是日|本日|今日|本店|全店)?(?:全日|臨時|特別)?(?:休息日?|休業日?|公休日?|店休日?|休店|休館|休市|定休|暫停開放|暫停營業|暫停服務|不營業)(?:一日|一天|全日)?$/);
+    return match ? match[1] || "" : null;
   }
   function noticeRank(item) {
     const url = instagram(item.source);
@@ -536,7 +548,7 @@
     const groups = new Map();
     for (const item of items) {
       const reason = closureReason(item);
-      const key = JSON.stringify(reason === null
+      const key = JSON.stringify(reason === null || (item.detail || "").trim()
         ? ["notice", item.title?.trim(), (item.detail || "").trim()]
         : ["closed", reasons.size > 1 ? reason : ""]);
       if (!groups.has(key)) groups.set(key, {primary:item, holiday:reason});
@@ -546,7 +558,11 @@
     }
     return [...groups.values()].map(({primary, holiday}) => {
       const notice = {...primary, source:instagram(primary.source)};
-      return holiday === null ? notice : {...notice, closure:true, title:(holiday || "是日") + "休息"};
+      if (holiday === null) return notice;
+      const detailed = Boolean(notice.detail?.trim());
+      const partial = detailed && /\d{1,2}[:：時點]|半日|上午|下午|晚上|時段|照常營業/.test(notice.detail);
+      const keepTitle = detailed || /臨時|特別/.test(notice.title);
+      return {...notice, closure:true, partial, title:keepTitle ? notice.title : (holiday || "是日") + "休息"};
     });
   }
   function dateNoticePlan(shop, date) {
@@ -565,13 +581,14 @@
       const key = new URL(item.source).pathname.replace(/\/$/, "");
       if (!links.has(key)) links.set(key, item);
     }
-    return {closure, booking, messages, callouts, sources:[...links.values()]};
+    return {closure, hasRest:rows.some(item => item.closure), booking, messages, callouts, sources:[...links.values()]};
   }
   function dateNoticesView(shop, date) {
-    const {closure, booking, messages, callouts, sources} = dateNoticePlan(shop, date);
+    const {closure, hasRest, booking, messages, callouts, sources} = dateNoticePlan(shop, date);
     if (closure) return closedNotice(shop, closure);
     const node = document.createElement("div");
     node.className = "date-notices-stack";
+    if (hasRest) node.append(restIllustration());
     if (booking) node.append(bookingPlaceholder(shop, date));
     for (const item of [...messages, ...callouts]) node.append(dateNoticeView(item));
     if (sources.length) {
@@ -586,17 +603,26 @@
     const day = new Date(`${date}T12:00:00Z`).getUTCDay();
     return (shop.closed_weekdays || []).includes(day);
   }
+  function restIllustration(announced = true) {
+    const illustration = document.createElement("span");
+    illustration.className = announced ? "closed-illustration rest-cup" : "closed-illustration";
+    illustration.setAttribute("aria-hidden", "true");
+    return illustration;
+  }
   function closedNotice(shop, closure = null) {
     const node = document.createElement("div");
     node.className = "closed-notice";
     const main = document.createElement("span");
     main.className = "closed-main";
-    const illustration = document.createElement("span");
-    illustration.className = "closed-illustration";
-    illustration.setAttribute("aria-hidden", "true");
     const title = document.createElement("strong");
     title.textContent = closure?.title || "是日公休";
-    main.append(illustration, title);
+    main.append(restIllustration(Boolean(closure)), title);
+    if (closure?.detail?.trim()) {
+      const detail = document.createElement("small");
+      detail.className = "rest-detail";
+      detail.textContent = closure.detail;
+      main.append(detail);
+    }
     const weekdayNames = ["星期日", "星期一", "星期二", "星期三", "星期四", "星期五", "星期六"];
     const weekdays = [...new Set(shop.closed_weekdays || [])].sort((a, b) => a - b);
     if (!closure && weekdays.length) {
@@ -1077,7 +1103,7 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, matrixRowDay, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, dateNoticePlan, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, matrixRowDay, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, displayShifts, dateNotice, dateNoticeView, dateNoticesView, dateNoticePlan, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
 })();
 // Shared data decisions keep the static and React search views in step.
 window.HKCISearch = (() => {

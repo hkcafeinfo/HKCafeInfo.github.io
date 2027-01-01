@@ -322,7 +322,7 @@
       if (!valid()) return;
       const grid = make("div", "date-grid");
       for (const shop of shops) {
-        const shifts = (shop.shifts || []).filter((item) => item.date === date);
+        const shifts = HKCI.displayShifts(shop, date);
         const unresolved = (shop.unresolved || []).find((item) => item.date === date);
         if (shifts.length) {
           for (const shift of shifts) {
@@ -337,7 +337,11 @@
             }
           }
         } else if (!search && unresolved) { grid.append(unresolvedCard(shop, unresolved, date)); if (!data.schedule) cards++; }
-        else if (!search && (selectedDate !== "all" || HKCI.dateNotice(shop, date))) { grid.append(missingCard(shop, date)); if (!data.schedule) cards++; }
+        else if (!search && (selectedDate !== "all" || HKCI.dateNotice(shop, date))) {
+          grid.append(missingCard(shop, date));
+          // The schedule summary counts empty weekly placeholders as zero cards.
+          if (!data.schedule || (data.schedule[shop.shop]?.[date]?.[1] & 1)) cards++;
+        }
       }
       if (grid.childElementCount) {
         if (selectedDate === "all" || search) nodes.grid.append(make("h3", "grid-date-heading", `${date} · ${dateLabel(date).weekday}`));

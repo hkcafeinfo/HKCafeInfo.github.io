@@ -281,7 +281,7 @@
     node.setAttribute("role", "cell");
     node.dataset.shop = shop.shop;
     node.dataset.date = date;
-    const shifts = (shop.shifts || []).filter(item => item.date === date);
+    const shifts = HKCI.displayShifts(shop, date);
     const shift = shifts[0];
     const unresolved = (shop.unresolved || []).find((item) => item.date === date);
     if (shift?.booking_placeholder && shifts.length === 1) {

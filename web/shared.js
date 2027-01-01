@@ -1,6 +1,9 @@
 (() => {
   "use strict";
   const key = "hkcafeinfo-person-feedback-v1";
+  function matrixRowDay(isoDate) {
+    return Number(isoDate.slice(8, 10)) + "/" + Number(isoDate.slice(5, 7));
+  }
   function instagram(value) {
     try {
       const url = new URL(value);
@@ -1074,7 +1077,7 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, dateNoticePlan, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, matrixRowDay, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, dateNoticePlan, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
 })();
 // Shared data decisions keep the static and React search views in step.
 window.HKCISearch = (() => {

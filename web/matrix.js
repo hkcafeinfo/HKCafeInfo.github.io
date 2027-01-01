@@ -190,7 +190,7 @@
   function dateLabel(date) {
     const value = new Date(`${date}T12:00:00Z`);
     return {
-      day: new Intl.DateTimeFormat("zh-HK", { timeZone: "UTC", month: "numeric", day: "numeric" }).format(value),
+      day: HKCI.matrixRowDay(date),
       weekday: new Intl.DateTimeFormat("zh-HK", { timeZone: "UTC", weekday: "short" }).format(value),
     };
   }
@@ -681,9 +681,8 @@
   }
   async function renderProgressive(shownDates, shops, previousScroll, active, position) {
     const axis = state.across;
-    const dayFormat = new Intl.DateTimeFormat("zh-HK", { timeZone: "UTC", month: "numeric", day: "numeric" });
     const weekdayFormat = new Intl.DateTimeFormat("zh-HK", { timeZone: "UTC", weekday: "short" });
-    const labelForDate = date => { const value = new Date(`${date}T12:00:00Z`); return { day: dayFormat.format(value), weekday: weekdayFormat.format(value) }; };
+    const labelForDate = date => ({day: HKCI.matrixRowDay(date), weekday: weekdayFormat.format(new Date(date))});
     let stopped = false, scheduled = false, backgroundTimer;
     const valid = () => !stopped && active();
     const oldHeights = new Map();

@@ -20,10 +20,11 @@
     return;
   }
   const rosterDates = HKCIData.dates();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone || "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  let today = window.HKCIClock.today();
   // Keep calendar days with no published roster visible as empty columns. This
   // makes gaps such as 6/11 explicit instead of making the table look incomplete.
-  const dates = rosterDates.length ? (() => {
+  function calendarDays() {
+    if (!rosterDates.length) return [];
     const result = [];
     const cursor = new Date(`${rosterDates[0] < today ? rosterDates[0] : today}T12:00:00Z`);
     const end = new Date(`${rosterDates.at(-1) > today ? rosterDates.at(-1) : today}T12:00:00Z`);
@@ -32,7 +33,8 @@
       cursor.setUTCDate(cursor.getUTCDate() + 1);
     }
     return result;
-  })() : [];
+  }
+  let dates = calendarDays();
   const isReload = new URLSearchParams(location.search).get("reset") !== "1" && performance.getEntriesByType("navigation")[0]?.type === "reload";
   const saved = (() => { if (!isReload) return {}; try { return JSON.parse(sessionStorage.getItem("hkcafeinfo-matrix-v1") || "{}"); } catch { return {}; } })();
   const state = { across: saved.across === "shops" ? "shops" : "dates", range: saved.range === "future" ? "future" : "all", search: saved.search || "", person: saved.person || null, focusTarget: null };
@@ -863,7 +865,6 @@
     state.person = null;
     state.search = "";
     state.range = "all";
-    state.across = "dates";
     state.focusTarget = { shop, date };
     focusTodayOnNextRender = false;
     pendingJump = date;
@@ -902,7 +903,40 @@
     }
     render();
   }
-  window.HybridMatrix = { person: detail => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", {detail})), jump: jumpToRosterCell, range: value => {state.range=value;persist();render();}, date: async value => {state.person=null;state.search="";state.range=value<today?"all":"future";focusTodayOnNextRender=false;pendingJump=value;persist();await render();pendingJump=null;requestAnimationFrame(()=>{const sel=state.across==="dates"?`.matrix-colhead[data-date="${value}"]`:`.matrix-row[data-date="${value}"]`;const target=matrix.querySelector(sel);if(target){if(state.across==="dates"){const label=matrix.querySelector(".matrix-rowhead");viewport.scrollLeft+=target.getBoundingClientRect().left-viewport.getBoundingClientRect().left-viewport.clientLeft-(label?.getBoundingClientRect().width||0);}else window.scrollTo({top:scrollY+target.getBoundingClientRect().top-controlsBottom()-70,behavior:"smooth"});}});} };
+  async function selectDate(value) {
+    state.person = null; state.search = ""; state.focusTarget = null;
+    if (value < today) state.range = "all";
+    focusTodayOnNextRender = false;
+    pendingJump = value;
+    persist();
+    await render();
+    if (pendingJump !== value) return;
+    pendingJump = null;
+    requestAnimationFrame(() => {
+      if ($("matrix-view").hidden || state.person || pendingJump) return;
+      const horizontal = state.across === "dates";
+      const target = matrix.querySelector((horizontal ? ".matrix-colhead" : ".matrix-row") + `[data-date="${value}"]`);
+      if (!target) return;
+      if (horizontal) {
+        const label = matrix.querySelector(".matrix-rowhead");
+        viewport.scrollLeft += target.getBoundingClientRect().left - viewport.getBoundingClientRect().left - viewport.clientLeft - (label?.getBoundingClientRect().width || 0);
+      } else {
+        const height = matrix.querySelector(".matrix-header")?.getBoundingClientRect().height || 0;
+        window.scrollTo({ top: scrollY + target.getBoundingClientRect().top - controlsBottom() - height, behavior: "instant" });
+      }
+    });
+  }
+  function dayChanged(date, followToday) {
+    const position = $("matrix-view").hidden || state.person ? null : capturePosition();
+    if (position && followToday && position.date === today) position.date = date;
+    today = date;
+    dates = calendarDays();
+    focusDate = today;
+    if (!followToday && !state.person) state.range = "all";
+    if (position) constrainRangePosition(position);
+    render(position);
+  }
+  window.HybridMatrix = { person: detail => window.dispatchEvent(new CustomEvent("hkcafeinfo:person", {detail})), jump: jumpToRosterCell, range: value => {state.range=value;persist();render();}, date: selectDate, dayChanged };
   window.HybridMatrix.historySnapshot = () => ({ state: { ...state }, anchor: $("matrix-view").hidden ? null : capturePosition(), left: viewport.scrollLeft });
   window.HybridMatrix.historyPosition = value => {
     if (value?.anchor) restorePosition({ ...value.anchor, intent: scrollIntent });
@@ -932,6 +966,7 @@
     persist(); render(position);
   });
   function goToToday() {
+    window.dispatchEvent(new CustomEvent("hkcafeinfo:card-range-change", {detail:{date:today}}));
     const position = rangePosition?.intent === scrollIntent ? rangePosition : capturePosition();
     if (!position) return;
     position.intent = scrollIntent;
@@ -956,15 +991,14 @@
   window.addEventListener("hkcafeinfo:view-change", () => { if ($("matrix-view").hidden) stopProgressive(); updateSticky(); });
   window.addEventListener("hkcafeinfo:reset-view", event => {
     focusDate = dates.includes(event.detail?.date) ? event.detail.date : today;
-    state.search = ""; state.person = null; state.range = "all"; state.across = "dates";
-    focusTodayOnNextRender = true;
+    state.search = ""; state.person = null; state.focusTarget = null;
+    if (focusDate < today) state.range = "all";
+    focusTodayOnNextRender = false;
     $("name-search").value = "";
-    $("dates-across").classList.add("active"); $("dates-across").setAttribute("aria-pressed", "true");
-    $("shops-across").classList.remove("active"); $("shops-across").setAttribute("aria-pressed", "false");
     persist();
     // The view switch follows this reset synchronously. Render after the
     // matrix becomes visible so its date columns can be aligned to today.
-    requestAnimationFrame(render);
+    if (event.detail?.mode === "matrix") requestAnimationFrame(() => selectDate(focusDate));
   });
   $("dates-across").addEventListener("click", () => setAcross("dates"));
   $("shops-across").addEventListener("click", () => setAcross("shops"));
@@ -978,7 +1012,6 @@
   }
   $("matrix-prev").addEventListener("click", () => move(-1));
   $("matrix-next").addEventListener("click", () => move(1));
-  $("show-matrix").addEventListener("click", render);
   $("person-back").addEventListener("click", () => window.dispatchEvent(new Event("hkcafeinfo:return-person")));
   for (const [id, active] of [["dates-across", state.across === "dates"], ["shops-across", state.across === "shops"]]) { $(id).classList.toggle("active", active); $(id).setAttribute("aria-pressed", String(active)); }
   const controlRow = document.querySelector(".matrix-controls-row");
@@ -987,16 +1020,7 @@
     const width = controlRow.clientWidth;
     if (!width || (!force && width === lastControlWidth)) return;
     lastControlWidth = width;
-    controlRow.classList.add("controls-layout");
-    controlRow.classList.remove("is-wrapped", "controls-tight", "controls-hide-hint", "controls-inline");
-    const fits = () => {
-      const children = [...controlRow.children].filter(node => !node.hidden && node.getBoundingClientRect().width);
-      const gap = parseFloat(getComputedStyle(controlRow).columnGap) || 0;
-      return children.reduce((sum,node) => sum + node.getBoundingClientRect().width, 0) + gap * Math.max(0,children.length-1) <= width + 0.5;
-    };
-    if (!fits()) controlRow.classList.add("controls-tight");
-    if (!fits()) controlRow.classList.add("controls-hide-hint");
-    controlRow.classList.toggle("controls-inline", fits());
+    window.HKCIFitControls(controlRow);
     window.HKCISticky?.refresh();
   }
   new ResizeObserver(() => fitControls()).observe(controlRow);

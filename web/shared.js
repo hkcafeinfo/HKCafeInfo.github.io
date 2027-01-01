@@ -511,6 +511,17 @@
     } else node.textContent = text || "";
     return node;
   }
+  // Only merge unqualified closure notices. Preserve any explanation and every distinct source.
+  function combineClosures(items) {
+    const closure = item => !String(item.detail || "").trim() &&
+      /^(?:元旦|是日|本日|今日)?(?:休息|休業|公休|店休|休店)(?:一日|一天)?[。！! ]?$/.test(item.title || "");
+    const matches = items.filter(closure);
+    if (matches.length < 2) return items;
+    const label = matches.find(item => /^元旦/.test(item.title)) || matches[0];
+    const sources = [...new Set(matches.map(item => instagram(item.source)).filter(Boolean))];
+    return items.filter(item => !closure(item) || item === matches[0])
+      .map(item => item === matches[0] ? {...label, sources} : item);
+  }
   function dateNoticesView(shop, date) {
     const node = document.createElement("div");
     node.className = "date-notices-stack";
@@ -527,7 +538,17 @@
         else continue;
         node.append(view);
       }
-    } else for (const item of notices) node.append(dateNoticeView(item));
+    } else for (const item of combineClosures(notices)) {
+      const view = dateNoticeView(item);
+      if (item.sources) {
+        view.querySelector("a")?.remove();
+        item.sources.forEach(source => {
+          const link = dateNoticeView({source}).querySelector("a");
+          if (link) view.append(link);
+        });
+      }
+      node.append(view);
+    }
     for (const item of items) if (item.title === "訂場活動告示") node.append(dateNoticeView(item));
     if (!node.childElementCount) {
       const item = dateNotice(shop, date);
@@ -733,8 +754,7 @@
     return card;
   }
   function rosterSourceEntries(shift, onlyName = "") {
-    const allRecords = shift?.attendance_records || [];
-    const records = onlyName ? allRecords.filter(record => record.name === onlyName) : allRecords;
+    const now = Date.now();
     const localEvidencePath = value => {
       const path = String(value || "").replace(/^\/+/, "");
       return /^data\/(?:story_evidence|cancellation_images)\/[A-Za-z0-9._-]+$/i.test(path) ? path : "";
@@ -748,6 +768,19 @@
       const parsed = new URL(url);
       return `${parsed.hostname.replace(/^www\./, "")}${parsed.pathname.replace(/\/$/, "")}`;
     };
+    // Resolve each person before grouping. A weekly post may cover just some
+    // of the names on one Story, or replace several expired Stories at once.
+    const substitute = row => {
+      if (!row?.source_expires_at || !row.source_fallback ||
+          !/^https:\/\/(?:www\.)?instagram\.com\/(?:(?:[\w.]+\/)?(?:p|reel)\/[\w-]+|stories\/highlights\/\d+)\/?$/.test(row.source_fallback)) return "";
+      if (row.story_source_backup && sourceKey(row.source) === sourceKey(row.story_source)) return "";
+      return row.source_fallback;
+    };
+    const resolve = row => now >= Date.parse(row?.source_expires_at) && substitute(row)
+      ? {...row, source:row.source_fallback, source_expires_at:"", source_fallback:""} : row;
+    const original = shift?.attendance_records || [];
+    const allRecords = original.map(resolve);
+    const records = onlyName ? allRecords.filter(record => record.name === onlyName) : allRecords;
     const facts = record => [record.name, record.role, record.type, record.hours, record.event_name, record.notes]
       .map(value => value || "").join("\u0000");
     const groupBySource = sourceRecords => {
@@ -764,7 +797,9 @@
     };
     const allBySource = groupBySource(allRecords);
     const bySource = onlyName ? groupBySource(records) : allBySource;
-    const primary = instagram(shift?.source) || bySource.values().next().value?.url || "";
+    const primaryIndex = original.findIndex(row => row.source && row.source === shift?.source);
+    const primary = instagram(primaryIndex < 0 ? resolve(shift)?.source : allRecords[primaryIndex].source)
+      || bySource.values().next().value?.url || "";
     const primaryKey = sourceKey(primary);
     // Decide which post is the main roster from the complete shift. A person-card
     // row is scoped to one name, but that must not make their personal post look
@@ -836,17 +871,22 @@
       const description = `${[...categorySet].join("、") || "更表來源"}${sourceNames.length ? `：${sourceNames.join("、")}` : nameText ? `：${nameText}` : ""}`;
       const proof = entry.records.find(record => sourceKey(record.story_source) === entryKey
         && record.story_source_backup && record.story_source_expires_at);
+      const originalRow = entry.records.find(r=>r.source_expires_at && sourceKey(r.source)===entryKey)
+        || (shift?.source_expires_at && sourceKey(shift.source)===entryKey ? shift : null);
       const backupUrl = proof && /^data\/story_evidence\/[A-Za-z0-9._-]+\.(?:jpg|jpeg|png|webp|mp4|mov)$/i.test(proof.story_source_backup)
-        ? `/${proof.story_source_backup}` : "";
-      const expiresAt = proof?.story_source_expires_at || "";
-      const expired = expiresAt && Number.isFinite(Date.parse(expiresAt)) && Date.now() >= Date.parse(expiresAt);
-      return { url: entry.url, href: expired && backupUrl ? backupUrl : entry.url,
-        backupUrl, expiresAt, label, description, kind };
+        ? `/${proof.story_source_backup}` : substitute(originalRow);
+      const expiresAt = proof?.story_source_expires_at || originalRow?.source_expires_at || "";
+      const expired = expiresAt && now >= Date.parse(expiresAt);
+      const unavailable = Boolean(expired && !backupUrl);
+      const unavailableLabel = expiresAt === "1970-01-01T00:00:00Z" ? "來源待核" : "來源已過期";
+      return { url: entry.url, href: expired ? backupUrl : entry.url, unavailable,
+        backupUrl, expiresAt, label:unavailable ? unavailableLabel : label, description, kind };
     });
   }
   function rosterSources(shift) {
-    return rosterSourceEntries(shift).map(entry => entry.href || entry.url);
+    return rosterSourceEntries(shift).map(entry => entry.href).filter(Boolean);
   }
+  const rebuildSources = new WeakMap();
   let expiryTimer;
   let nextExpiry = Infinity;
   function scheduleExpiry(deadline) {
@@ -861,6 +901,8 @@
     const now = Date.now();
     for (const link of document.querySelectorAll("a[data-story-expires-at]")) {
       const deadline = Date.parse(link.dataset.storyExpiresAt);
+      const rebuild = rebuildSources.get(link.parentElement);
+      if (now >= deadline && rebuild) { rebuild(); continue; }
       link.href = now >= deadline ? link.dataset.storyBackupUrl : link.dataset.storySourceUrl;
       if (now < deadline) scheduleExpiry(deadline);
     }
@@ -873,15 +915,28 @@
     const entries = rosterSourceEntries(shift, onlyName);
     if (!entries.length) return null;
     const wrap = document.createElement("span"); wrap.className = className;
+    const expiredLabels = new Set();
     entries.forEach(entry => {
-      const link = document.createElement("a"); link.href = entry.href || entry.url;
+      if (entry.unavailable) {
+        if (!expiredLabels.has(entry.label)) {
+          const expired = document.createElement("small");
+          expired.className = "source-unavailable"; expired.textContent = entry.label;
+          wrap.append(expired); expiredLabels.add(entry.label);
+        }
+        return;
+      }
+      const link = document.createElement("a"); link.href = entry.href;
       link.classList.add(`source-${entry.kind}`);
       link.target = "_blank"; link.rel = "noopener noreferrer";
-      if (entry.backupUrl) {
+      if (entry.expiresAt && entry.href === entry.url) {
         link.dataset.storySourceUrl = entry.url;
         link.dataset.storyBackupUrl = entry.backupUrl;
         link.dataset.storyExpiresAt = entry.expiresAt;
-        if (entry.href !== entry.backupUrl) scheduleExpiry(Date.parse(entry.expiresAt));
+        scheduleExpiry(Date.parse(entry.expiresAt));
+        rebuildSources.set(wrap, () => {
+          const updated = rosterSourceLinks(shift, className, onlyName);
+          if (updated) wrap.replaceWith(updated);
+        });
       }
       link.textContent = entry.label;
       link.title = entry.description;
@@ -903,16 +958,6 @@
           cast.push(name);
           return false;
         });
-      }
-    }
-    if (shop === "Maid Academy") {
-      const limited = groups.find(([category]) => category === "限定");
-      if (limited) {
-        const rolesByName = new Map();
-        for (const [role, names] of limited[1]) for (const name of names) {
-          if (!rolesByName.has(name)) rolesByName.set(name, role);
-        }
-        limited[1] = [["一日交流生", [...rolesByName.keys()], rolesByName]];
       }
     }
     if (cast.length) {
@@ -953,7 +998,12 @@
     const anchor = event.target.closest?.("a[href]");
     if (!anchor) return;
     const expiresAt = Date.parse(anchor.dataset.storyExpiresAt || "");
-    if (anchor.dataset.storyBackupUrl && Number.isFinite(expiresAt)) {
+    if (Number.isFinite(expiresAt)) {
+      if (Date.now() >= expiresAt && !anchor.dataset.storyBackupUrl) {
+        event.preventDefault();
+        refreshStoryLinks();
+        return;
+      }
       anchor.href = Date.now() >= expiresAt ? anchor.dataset.storyBackupUrl : anchor.dataset.storySourceUrl;
     }
     const url = instagram(anchor.href);
@@ -964,5 +1014,136 @@
       anchor.removeAttribute("target");
     }
   }, true);
-  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
+  window.HKCI = { rosterGroups, addCharacter, normalizeSearch, searchRank, compareSearchRanks, rankSearch, personSearchFields, canonicalRole, primaryInstagramAccount, appendTimeText, staffTerm, roleLabel, storyAttendanceTag, addressLink, shopIntro, instagram, handle, displayName, personNames, matchesPerson, formatPersonTimes, orderedRoleGroups, personKey, identityKey, dateNotice, dateNoticeView, dateNoticesView, combineClosures, activityTitles, isBookingTitle, bookingPlaceholder, privateBookingNoticeView, missingRosterText, rosterSources, rosterSourceLinks, closed, closedForDisplay, closedNotice, separateShiftArt, eventArt, cancellationSource, report, exportFeedback };
+})();
+// Shared data decisions keep the static and React search views in step.
+window.HKCISearch = (() => {
+  const labels = {all:'全部', shops:'店舖', people:'人物', events:'活動'};
+  const dateText = date => date.replace(/^(\d+)-(\d+)-(\d+)$/, (_,y,m,d)=>y+'年'+Number(m)+'月'+Number(d)+'日');
+  const pageSize = 20;
+  function find(data, shops, q, today) {
+    const { rankSearch, normalizeSearch } = window.HKCI;
+    const result = {
+      shops: rankSearch(data.shops,q,s=>({name:s.name,aliases:s.aliases,handles:[s.profile?.split('/').filter(Boolean).pop()],related:[s.address]})),
+      people: rankSearch(data.people,q,p=>({name:p.name,aliases:p.aliases,handles:p.handles,
+        related:p.shops.flatMap(id=>{const s=shops.get(id);return s?[s.name,...s.aliases||[]]:[];})
+      }),(a,b)=>a.name.localeCompare(b.name,'zh-HK')),
+      events: rankSearch(data.events,q,e=>({name:e.name,related:[shops.get(e.sid)?.name]}),
+        (a,b)=>Number(a.date<today)-Number(b.date<today)||a.date.localeCompare(b.date))
+    };
+    const exact = result.people.filter(p=>[p.name,...p.aliases].some(n=>normalizeSearch(n)===normalizeSearch(q)));
+    result.sameName = exact.length>1 ? exact.map(p=>{
+      const next=window.HKCIClock.next(p.appearances);
+      return {id:p.id,name:p.name,account:p.handles.length?'@'+p.handles[0].replace(/^@/,''):'IG 尚未確認',
+        home:p.publicLabel||'無所屬',next:next?[dateText(next.date),shops.get(next.sid)?.name,next.time].filter(Boolean).join(' · '):'暫未有下次見面日'};
+    }):[];
+    return result;
+  }
+  function page(found, state, q) {
+    const tab=state?.q===q?state.tab:'all';
+    const total=found.shops.length+found.people.length+found.events.length;
+    const tabs=Object.entries(labels).map(([key,label])=>({key,label,count:key==='all'?total:found[key].length}));
+    const result={tab,tabs,more:{},total,sameName:tab==='people'||tab==='all'?found.sameName:[]};
+    for(const key of ['shops','people','events']){
+      const size=state?.q===q&&state[key]||pageSize;
+      result[key]=tab==='all'||tab===key?found[key].slice(0,size):[];
+      result.more[key]=result[key].length?Math.min(pageSize,found[key].length-result[key].length):0;
+    }
+    return result;
+  }
+  function select(state,q,tab,more) {
+    const next=state?.q===q?{...state}:{q,tab:'all'};
+    if(tab)next.tab=tab;
+    if(more)next[more]=(next[more]||pageSize)+pageSize;
+    return next;
+  }
+  function schedule(person,shops,now=Date.now()){
+    const today=window.HKCIClock.today(now);
+    const byDate=(a,b)=>a.date.localeCompare(b.date)||(a.time||'').localeCompare(b.time||'');
+    const rows=[...person.appearances].sort(byDate);
+    const recent=rows.filter(a=>a.date<today).reverse(),current=rows.filter(a=>a.date>=today);
+    return current.concat(recent).slice(0,3).map(a=>({
+      sid:a.sid,date:a.date,day:dateText(a.date),shop:shops.get(a.sid)?.name,time:a.time||'個人時段未公布',
+      duty:a.cancelled?'取消':a.absent?'缺席':a.extra?'加更':a.limited?'限定':a.event?'活動':'當值',
+      event:a.event||''
+    }));
+  }
+  return {find,page,select,schedule,dateText};
+})();
+
+window.HKCIFitControls = row => {
+  const width=row.clientWidth;
+  if(!width)return;
+  row.classList.add('controls-layout');
+  row.classList.remove('is-wrapped','controls-tight','controls-hide-hint','controls-inline');
+  const fits=()=>{
+    const children=[...row.children].filter(n=>!n.hidden&&n.getBoundingClientRect().width);
+    const gap=parseFloat(getComputedStyle(row).columnGap)||0;
+    return children.reduce((sum,n)=>sum+n.getBoundingClientRect().width,0)+gap*Math.max(0,children.length-1)<=width+0.5;
+  };
+  if(!fits())row.classList.add('controls-tight');
+  if(!fits())row.classList.add('controls-hide-hint');
+  row.classList.toggle('controls-inline',fits());
+};
+
+// Both sites use the Hong Kong business date, including while the tab is asleep.
+window.HKCIClock = (() => {
+  const minute = 60000, day = 1440 * minute;
+  const today = (now = Date.now()) => new Date(now + 480 * minute).toISOString().slice(0, 10);
+  function shortcuts(date = today()) {
+    const base = Date.parse(date + "T00:00:00+08:00");
+    const weekday = new Date(date + "T12:00:00Z").getUTCDay();
+    return [[date, "今天", "today"], [today(base + day), "明天", "tomorrow"], [today(base + (6 - weekday) * day), "這週末", "weekend"]];
+  }
+  // A missing personal end time is not evidence of the shop's closing time.
+  // Keep those entries for the roster date only. Next-day end times are explicit
+  // in the current export, but earlier records can use e.g. 20:00–01:00.
+  function nextSlot(item, now) {
+    if (item.absent || item.cancelled || item.story_status === "absent") return Infinity;
+    const base = Date.parse(item.date + "T00:00:00+08:00");
+    if (!Number.isFinite(base) || now >= base + 2 * day) return Infinity;
+    const text = String(item.time || "").normalize("NFKC");
+    const ranges = text.matchAll(/(次日|翌日)?\s*(2[0-3]|[01]?\d):([0-5]\d)\s*[-–—~至]\s*(次日|翌日)?\s*(2[0-3]|[01]?\d|24):([0-5]\d)/g);
+    let found = false, first = Infinity;
+    for (const [, nextStart, sh, sm, nextEnd, eh, em] of ranges) {
+      if (+eh === 24 && +em) continue;
+      const start = base + (nextStart ? day : 0) + (+sh * 60 + +sm) * minute;
+      let end = base + (nextEnd || nextStart ? day : 0) + (+eh * 60 + +em) * minute;
+      if (end < start) end += day;
+      if (end <= start) continue;
+      found = true;
+      if (now < end) first = Math.min(first, start);
+    }
+    return !found && now < base + day ? base : first;
+  }
+  function next(items, now = Date.now()) {
+    let best, earliest = Infinity;
+    for (const item of items || []) {
+      const start = nextSlot(item, now);
+      if (start < earliest) { best = item; earliest = start; }
+    }
+    return best;
+  }
+  function watch(refresh) {
+    let timer, previous = Math.floor(Date.now() / minute);
+    function sync() {
+      clearTimeout(timer);
+      const now = Date.now(), current = Math.floor(now / minute);
+      timer = setTimeout(sync, minute - now % minute);
+      if (current === previous) return;
+      previous = current;
+      refresh(today(now));
+    }
+    sync();
+    document.addEventListener("visibilitychange", sync);
+    window.addEventListener("focus", sync);
+    window.addEventListener("pageshow", sync);
+    return () => {
+      clearTimeout(timer);
+      document.removeEventListener("visibilitychange", sync);
+      window.removeEventListener("focus", sync);
+      window.removeEventListener("pageshow", sync);
+    };
+  }
+  return { today, shortcuts, next, watch };
 })();

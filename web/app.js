@@ -12,7 +12,7 @@
   }
 
   const allDates = HKCIData.dates();
-  const today = new Intl.DateTimeFormat("en-CA", { timeZone: data.timezone || "Asia/Hong_Kong", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date());
+  let today = window.HKCIClock.today();
   const total = data.entry_count ?? data.shops.reduce((sum, shop) => sum + (shop.shifts || []).reduce((count, shift) =>
     count + Object.values(shift.groups || {}).reduce((people, names) => people + names.length, 0), 0), 0);
   let selectedDate = allDates.includes(today) ? today : (allDates.find((date) => date > today) || allDates.at(-1) || "all");
@@ -93,6 +93,8 @@
     renderCards();
     renderShops();
     renderEvents();
+    peopleRendered = false;
+    if (document.body.dataset.view === "people") renderPeople();
     window.dispatchEvent(new Event("maid:visibility-change"));
   }
   $("select-all-shops").addEventListener("click", () => { visibleNames = new Set(availableNames); window.MAID_VISIBLE_SHOPS = visibleNames; saveVisibility(); });
@@ -203,6 +205,7 @@
     if (selectedDate === "all" || search) element.append(make("div", "card-date", `${date} · ${dateLabel(date).weekday}`));
     if (shift.booking_placeholder) {
       element.append(HKCI.bookingPlaceholder(shop, date, shift));
+      window.Hybrid?.decorateCard(element, shop);
       return { element, count: 0 };
     }
     for (const eventName of HKCI.activityTitles(shift, shop)) {
@@ -276,6 +279,7 @@
     const link = sourceLink(shop, item.source);
     if (link) foot.append(link);
     element.append(foot);
+    window.Hybrid?.decorateCard(element, shop);
     return element;
   }
   function missingCard(shop, date) {
@@ -286,6 +290,7 @@
     element.append(make("span", "missing-icon", shop.notice ? "!" : "·"), make("h3", "shop-name", shop.shop),
       closed ? HKCI.closedNotice(shop) : dated ? HKCI.dateNoticesView(shop, date) : make("p", "missing-copy", HKCI.missingRosterText(date)));
     if (shop.notice && !closed && !dated) { const link = sourceLink(shop); if (link) element.append(link); }
+    window.Hybrid?.decorateCard(element, shop);
     return element;
   }
   function renderCards() {
@@ -454,9 +459,14 @@
       section.append(heading, items);
       parent.append(section);
     };
-    const maids = sorted.filter(person => !person.kitchenOnly);
-    const kitchen = sorted.filter(person => person.kitchenOnly);
+    const maids = sorted.filter(person => {
+      const homes = data.person_affiliations?.[person.pid]?.shops || [];
+      return !person.kitchenOnly && (!homes.length || homes.some(name => visibleNames.has(name)));
+    });
+    const kitchen = sorted.filter(person => person.kitchenOnly &&
+      Object.keys(person.kitchenRoles || {}).some(name => visibleNames.has(name)));
     for (const shop of data.shops) {
+      if (!visibleNames.has(shop.shop)) continue;
       const members = maids.flatMap((person) => {
         const appearance = person.shops.get(shop.shop);
         const affiliation = data.person_affiliations?.[person.pid];
@@ -476,6 +486,7 @@
       other.append(heading);
       list.append(other);
       for (const shop of data.shops) {
+        if (!visibleNames.has(shop.shop)) continue;
         const roles = new Map();
         for (const person of kitchen) for (const role of person.kitchenRoles?.[shop.shop] || []) {
           if (!roles.has(role)) roles.set(role, []);
@@ -512,7 +523,7 @@
     const picked = document.querySelector("input[data-hybrid-date]")?.value;
     if (picked && /^\d{4}-\d{2}-\d{2}$/.test(picked)) selectedDate = picked;
     renderDates(); renderCards();
-    window.dispatchEvent(new CustomEvent("hkcafeinfo:reset-view", {detail:{date:selectedDate}}));
+    window.dispatchEvent(new CustomEvent("hkcafeinfo:reset-view", {detail:{date:selectedDate, mode}}));
     showView(mode);
   }
   $("show-events").addEventListener("click", () => chooseView("events"));
@@ -521,21 +532,43 @@
   $("show-people").addEventListener("click", () => chooseView("people"));
   $("show-shops").addEventListener("click", () => chooseView("shops"));
   window.addEventListener("hkcafeinfo:show-matrix", () => showView("matrix"));
-  let eventsRange = "future";
+  let syncEventFolds = () => {};
+  let eventsRange = "future", eventOrder = "shop";
+  document.querySelector(".event-order").addEventListener("click", event => {
+    const button = event.target.closest("[data-order]");
+    if (!button || eventOrder === button.dataset.order) return;
+    eventOrder = button.dataset.order;
+    renderEvents();
+  });
   // Hong Kong public holidays that fall within the currently published event dates.
   const hkPublicHolidays = new Set(["2026-10-19"]); // Chung Yeung Festival
   function renderEvents() {
     if ($("events-view").hidden) return;
     const list = $("events-list");
-    const openShops = new Set([...list.querySelectorAll("details[open]")].map(node => node.dataset.shop));
+    for (const button of document.querySelectorAll(".event-order [data-order]"))
+      button.setAttribute("aria-pressed", String(button.dataset.order === eventOrder));
+    const byDay = eventOrder === "date";
+    const openKeys = new Set([...list.querySelectorAll("details[open]")].map(node => node.dataset.eventDay || node.dataset.shop));
     HKCILoading.clear(list);
+    const groups = new Map();
     for (const cafe of data.shops.filter(item => visibleNames.has(item.shop))) {
-      const days = Object.entries(data.schedule?.[cafe.shop] || {}).filter(([date, summary]) => (summary[1] & 8) && (eventsRange === "all" || date >= today)).map(([date]) => date).sort();
-      if (!days.length) continue;
-      const group = make("details", "event-shop"); group.dataset.shop = cafe.shop; group.open = openShops.has(cafe.shop);
+      for (const date of Object.keys(data.schedule?.[cafe.shop] || {}).sort()) {
+        if (!(data.schedule[cafe.shop][date][1] & 8) || (eventsRange !== "all" && date < today)) continue;
+        const key = byDay ? date : cafe.shop;
+        if (!groups.has(key)) groups.set(key, []);
+        groups.get(key).push({cafe,date});
+      }
+    }
+    const keys = [...groups.keys()];
+    if (byDay) keys.sort();
+    for (const key of keys) {
+      const days = groups.get(key), cafe = days[0].cafe;
+      const group = make("details", "event-shop");
+      group.dataset[byDay ? "eventDay" : "shop"] = key;
+      group.open = openKeys.has(key);
       const heading = make("summary", "event-shop-heading");
-      if (cafe.profile_image) { const logo = make("img", "group-shop-logo"); HKCILoading.image(logo, cafe.profile_image); logo.alt = ""; heading.append(logo); }
-      heading.append(make("span", null, cafe.shop)); group.append(heading);
+      if (!byDay && cafe.profile_image) { const logo = make("img", "group-shop-logo"); HKCILoading.image(logo, cafe.profile_image); logo.alt = ""; heading.append(logo); }
+      heading.append(make("span", null, byDay ? window.HKCISearch.dateText(key) + " · " + dateLabel(key).weekday : key)); group.append(heading);
       const grid = make("div", "events-grid");
       let started = false;
       const load = () => {
@@ -544,7 +577,7 @@
         HKCILoading.render(grid, async active => {
           const valid = () => active() && group.isConnected;
           HKCILoading.clear(grid);
-          await HKCILoading.batches(grid, days, async date => {
+          await HKCILoading.batches(grid, days, async ({cafe,date}) => {
             const shop = (await HKCIData.shops([date], valid)).find(item => item.shop === cafe.shop);
             if (!valid()) return;
             const shifts = shop.shifts.filter(item => item.date === date && item.is_event);
@@ -552,6 +585,7 @@
             for (const shift of shifts) {
         const result = card(shop, shift, shift.date).element;
         result.classList.add("event-calendar-card");
+        Object.assign(result.dataset,{eventShop:shop.shop,eventDate:shift.date,eventName:shift.event_name || ""});
         const bookingNotice = result.querySelector(".private-booking-callout");
         result.querySelector(".card-date")?.remove();
         const head = result.querySelector(".card-head");
@@ -611,6 +645,7 @@
       load();
     }
     if (!list.childElementCount) list.append(make("p", "shops-help", "暫時未有符合日期範圍嘅活動資料。"));
+    syncEventFolds();
   }
   $("events-date-range").addEventListener("click", event => {
     const button = event.target.closest("[data-range]"); if (!button) return;
@@ -624,15 +659,24 @@
     const shops = HKCI.rankSearch(visibleShops, query, shop => ({name: shop.shop, aliases: shop.aliases, related: [shop.address]}));
     $("shops-count").textContent = query ? `${shops.length} / ${visibleShops.length} 間店舖` : `全部 ${visibleShops.length} 間店舖`;
     $("shop-directory").replaceChildren(...shops.map(shop => HKCI.shopIntro(shop)));
+    window.Hybrid?.decorateShops();
     if (!shops.length) $("shop-directory").append(make("p", "shops-help", "搵唔到符合嘅店舖，試下其他店名或地址。"));
   }
   $("shop-search").addEventListener("input", renderShops);
   window.HybridApp = { ensureShop: value => {if(!visibleNames.has(value)){visibleNames.add(value);saveVisibility();}}, view: chooseView, show: showView, date: value => { selectedDate=value; cardRange=value<today?"all":"future"; renderDates(); renderCards(); savePage(); }, renderCards, shop: value => { if(!visibleNames.has(value)){visibleNames.add(value);saveVisibility();} $("shop-search").value=value; chooseView("shops"); renderShops(); } };
-  window.HybridApp.historySnapshot = () => ({ mode: document.body.dataset.view, selectedDate, cardRange, search, returnView, eventsRange, visible: [...visibleNames], shopSearch: $("shop-search").value, sidebarOpen: !sidebar.hidden });
+  window.HybridApp.historySnapshot = () => ({ mode: document.body.dataset.view, selectedDate, cardRange, search, returnView, eventsRange, eventOrder, visible: [...visibleNames], shopSearch: $("shop-search").value, sidebarOpen: !sidebar.hidden });
+  window.HybridApp.dayChanged = (date, followToday) => {
+    today = date;
+    if (followToday) selectedDate = date;
+    else if (selectedDate < date) cardRange = "all";
+    if (document.body.dataset.view === "cards") { renderDates(); renderCards(); }
+    if (document.body.dataset.view === "events") renderEvents();
+  };
   window.HybridApp.historyRestore = async value => {
     selectedDate = value.selectedDate; cardRange = value.cardRange; search = value.search || "";
-    returnView = value.returnView || "matrix"; eventsRange = value.eventsRange || "future";
+    returnView = value.returnView || "matrix"; eventsRange = value.eventsRange || "future"; eventOrder = value.eventOrder || "shop";
     visibleNames = new Set((value.visible || [...availableNames]).filter(name => availableNames.has(name)));
+    peopleRendered = false;
     window.MAID_VISIBLE_SHOPS = visibleNames;
     try { localStorage.setItem(storageKey, JSON.stringify([...visibleNames])); } catch {}
     nodes.search.value = search; $("shop-search").value = value.shopSearch || "";
@@ -655,6 +699,7 @@
     const controls = document.getElementById(`${mode}-fold-controls`);
     const selector = mode === "events" ? ".event-shop" : ".people-shop-group";
     const sync = () => { const groups = [...document.querySelectorAll(selector)]; for (const button of controls.querySelectorAll("button")) { const active = groups.length > 0 && groups.every(group => group.open === (button.dataset.fold === "open")); button.classList.toggle("active", active); button.setAttribute("aria-pressed", String(active)); } };
+    if (mode === "events") syncEventFolds = sync;
     controls.addEventListener("click", event => { const button = event.target.closest("[data-fold]"); if (!button) return; document.querySelectorAll(selector).forEach(group => { group.open = button.dataset.fold === "open"; }); sync(); });
     document.getElementById(`${mode}-list`).addEventListener("toggle", sync, true);
     window.addEventListener("hkcafeinfo:view-change", sync);

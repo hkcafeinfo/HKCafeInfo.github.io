@@ -509,3 +509,57 @@ body[data-view="people"]:not(.hybrid-searching):not(.hybrid-extra) .content-main
 @media (prefers-reduced-motion:reduce){
   .cafe-loading,.cafe-loading::before,.matrix-empty-copy.cafe-wait {animation:none}
 }
+
+/* Keep shop actions independent from source tags and the matrix layout. */
+.hybrid-shop-actions{display:flex;flex-wrap:wrap;gap:8px;justify-content:flex-end;align-items:center;padding-top:12px}
+.hybrid-shop-actions :is(.hybrid-heart,.hybrid-button){font-size:11px;min-height:34px}
+.roster-card:not(.event-calendar-card)>.card-foot:has(>.hybrid-heart){flex-wrap:wrap;gap:6px}
+.roster-card>.card-foot>.hybrid-heart{flex-shrink:0}
+.roster-card>.card-foot>.hybrid-heart+.roster-source-links{max-width:100%;margin-left:auto}
+.hybrid-saved-person>.hybrid-saved-row{padding:0;margin:0;border:0;background:transparent}
+.hybrid-saved-person>.hybrid-saved-row>button:first-child{min-height:34px;padding:0;overflow-wrap:anywhere;font-size:16px}
+.hybrid-saved-person>.hybrid-next{margin-top:8px;margin-bottom:0}
+
+/* Search and event filters share the current month's colours. */
+.search-categories,.event-order{display:flex;gap:5px;margin:12px 0;align-items:center}
+.search-categories>button,.event-order>button{display:inline-flex;justify-content:center;align-items:center;gap:5px;border:1px solid var(--ui-border);color:var(--ui-primary);background:var(--ui-surface);border-radius:9px;min-height:36px;padding:6px 13px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
+:is(.search-categories,.event-order)>[aria-pressed=true]{background:var(--ui-primary);color:var(--ui-on-primary);border-color:var(--ui-primary)}
+.search-categories>button:disabled{opacity:.55;cursor:default}
+.search-categories b{font-size:11px;font-variant-numeric:tabular-nums}
+.event-order{justify-content:flex-end;margin-bottom:0}
+.search-shop{display:flex;align-items:center;gap:10px;margin-bottom:8px}
+.search-shop .hybrid-result-row{flex:1;min-width:0;margin:0;overflow-wrap:anywhere}
+.search-shop>.hybrid-button,.search-more{font-size:12px;min-height:38px;white-space:nowrap}
+.search-more{display:block;margin:12px auto}
+.search-compare{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(215px,100%),1fr));gap:6px;margin:0 0 16px}
+.compare-toggle{margin:0 0 12px}
+.compare-toggle summary{font-size:13px;color:var(--ui-primary);font-weight:600;cursor:pointer;line-height:36px}
+.source-unavailable{font-size:9px;line-height:1.5;white-space:nowrap;color:var(--ui-text)}
+.dated-roster-notice>a+a{margin-inline-start:6px}
+.search-compare button,.search-schedule button{text-align:left;font:inherit;font-size:12px;line-height:1.5;color:var(--ui-text);cursor:pointer;min-width:0;overflow-wrap:anywhere}
+.search-compare button{background:var(--ui-soft);border:1px solid var(--ui-border);padding:9px 12px;border-radius:10px;display:grid;gap:2px}
+.search-schedule{width:100%;margin-top:8px}
+.search-schedule button{display:flex;align-items:center;justify-content:space-between;gap:8px;border:none;border-top:1px solid var(--ui-border);background:none;padding:8px 2px;width:100%}
+.search-schedule em{color:var(--ui-primary);font-style:normal;font-weight:700;white-space:nowrap}
+:is(.search-schedule,.search-compare) small{display:block;font-size:11px;color:var(--ui-muted)}
+.search-schedule button:hover,.search-compare button:hover{background:var(--ui-soft);color:var(--ui-primary)}
+@media(max-width:700px){
+ .search-categories>button{flex:1;min-width:0;padding:6px 2px;gap:3px;font-size:12px;white-space:nowrap}
+ .search-shop{gap:6px}
+ .search-shop .hybrid-result-row{padding:9px;gap:6px}
+ .search-shop .hybrid-result-row img{width:32px;height:32px}
+ .search-shop>.hybrid-button{font-size:11px;padding:6px}
+ .content-main .view-controls:has(>.hybrid-search-field:focus-within)>:is(.view-switch,.sidebar-toggle,.people-controls-row){display:none!important}
+ .content-main .view-controls>.hybrid-search-field:focus-within{outline:none!important;box-shadow:none!important;border-color:var(--ui-primary)!important}
+}
+@media(max-width:360px){
+ .content-main .view-controls>.hybrid-search-field>span{display:none}
+ .content-main .view-controls>.sidebar-toggle{font-size:10px!important;padding:0 6px!important}
+ .content-main .view-controls>.sidebar-toggle #sidebar-toggle-count{display:none}
+ .content-main .view-controls>.view-switch>.view-button>span{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .content-main .view-controls>.view-switch>.view-button{min-width:34px!important;padding:6px!important}
+ .content-main .view-controls>.view-switch>.view-button .hybrid-switch-icon{display:block!important}
+}
+@media(any-pointer:coarse){
+ .hybrid-search-field:focus-within{outline:none!important;box-shadow:none!important;border-color:var(--ui-primary)!important}
+}

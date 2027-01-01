@@ -758,8 +758,12 @@
     $("scroll-hint").textContent = axis === "dates" ? "左右捲動查看更多日期" : "左右捲動查看更多店舖";
     sticky.replaceChildren(); updateSticky();
     const loaded = new Set(), pending = new Map();
+    // Keep the requested cell through every month instead of accumulating
+    // rounded offsets. A new gesture immediately takes precedence.
+    const activeAnchor = () => position?.rowTop === null && position.intent === scrollIntent
+      ? position : capturePosition();
     async function paint(days, payload) {
-      const anchor = matrix.dataset.viewportReady === "true" ? capturePosition() : null;
+      const anchor = matrix.dataset.viewportReady === "true" ? activeAnchor() : null;
       const requested = new Set(days.filter(date => !loaded.has(date)));
       for (const shop of payload.filter(item => shops.some(selected => selected.shop === item.shop))) {
         await HKCILoading.each([...requested], date => {
@@ -836,7 +840,7 @@
         await HKCILoading.turn();
       }
       if (!valid()) return;
-      const anchor = capturePosition();
+      const anchor = activeAnchor();
       for (const row of rowNodes) row.style.removeProperty("min-height");
       matrix.dataset.archiveComplete = "finishing";
       alignRosterFooters();

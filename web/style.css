@@ -225,9 +225,92 @@
 .matrix-cell-empty .closed-illustration{flex:0 1 70px;height:70px;max-height:78px}
 .matrix-cell-empty .closed-notice strong{margin-top:-6px;font-size:17px}
 .matrix-cell-empty .closed-weekdays{margin-top:3px;font-size:9px}
-/* The bear from the weekly day-off illustration takes a nap in the café cup.
-   A single local SVG mask keeps the linework in the existing closure palette. */
-.closed-illustration.rest-cup{
+/* Regular days off retain the original portrait. The bear from the portrait
+   reappears in four themed illustrations, all tinted by the closure palette. */
+.closed-illustration[data-rest-kind="holiday"]{
+  --rest-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 248 141' fill='none' stroke='black' stroke-width='2.35' stroke-linejoin='round' stroke-linecap='round'%3E\
+%3Cg stroke-width='2'%3E\
+%3Cpath d='M51 22v10m-23-3 9 9m-16 13 12-1m-6 22 10-10m37-33-10 9m-13 26v9m17-25h8'/%3E\
+%3Cpath d='m40 23 3 8m-16 8 9 4m-4 17 5-3m4 16 3-8m14-34 2-5m-1 37 3 5'/%3E\
+%3Cpath d='M51 37q2 9 11 11-9 1-11 11-2-10-11-11 9-2 11-11ZM205 78q1 8 10 10-9 1-10 10-2-9-11-10 9-2 11-10Z'/%3E\
+%3Cpath d='M184 27q10 13 19 6c8-6-4-14-9-4-6 12 7 21 26 19M33 92q-1 15 13 15c10 0 7-12-1-7-10 6-3 17 5 20'/%3E\
+%3Cpath d='M179 55l6 7-8 6-6-8ZM62 78l6-4 4 8-6 4ZM201 113l6 2-3 8-6-2ZM220 6l6 3-5 8-5-3Z' fill='black' fill-opacity='.2'/%3E\
+%3Cpath d='m203 63 11-4m-36-43 2-6M21 80l-6 3m51 30-5-8M185 98q3-8-1-15' stroke-width='3'/%3E\
+%3C/g%3E\
+%3Cpath d='M90 51C76 40 90 23 104 37m43-2c12-13 29 3 14 16' fill='black' fill-opacity='.12'/%3E\
+%3Cpath d='M92 45q-3-8 6-6m54-1q8-3 7 5' stroke-width='1.7'/%3E\
+%3Cpath d='M90 73C80 58 92 40 105 36M147 35q26 17 12 38' fill='black' fill-opacity='.07'/%3E\
+%3Cpath d='M107 34 118 11 141 30M110 27l22-4m-18-4 10-2' fill='black' fill-opacity='.08'/%3E\
+%3Cpath d='M107 34q17-5 36-4 5 0 4 6-20-1-41 4-4-2 1-6Z' fill='black' fill-opacity='.2'/%3E\
+%3Ccircle cx='118' cy='6' r='5' fill='black' fill-opacity='.12'/%3E\
+%3Cg transform='translate(125 54)'%3E\
+%3Cpath d='M-21 1q5-9 11-1m20 0q6-9 11 1' stroke-width='2.9'/%3E\
+%3Cpath d='M-10 8c0-10 21-10 20 1 0 9-20 9-20-1Z' stroke-width='1.6'/%3E\
+%3Cpath d='M-3 5q3-2 6 0-2 6-6 0Z' fill='black' stroke-width='1.4'/%3E\
+%3Cpath d='M0 8v2q-2 3-5 1m5-1q2 3 5 1' stroke-width='1.7'/%3E\
+%3Cpath d='M-22 5l-2 3m7-2-2 3m39-4-2 3m7-2-2 3' stroke-width='1.8' opacity='.55'/%3E\
+%3C/g%3E\
+%3Cpath d='M82 92v31q0 5 5 5h76q5 0 5-5V92M89 77H81q-4 0-4 4v8q0 3 4 3h20m48 0h20q4 0 4-4v-7q0-4-4-4h-8M108 77h34' fill='black' fill-opacity='.055'/%3E\
+%3Cpath d='M118 98v30h14V98' fill='black' fill-opacity='.18'/%3E\
+%3Cpath d='M89 79c-2-12 17-13 20-4 3 10-18 13-20 4Zm53-4c2-10 22-7 19 4-2 9-23 6-19-4Z' fill='black' fill-opacity='.07'/%3E\
+%3Cpath d='M96 83v-3m6 3v-3m47 3v-3m6 3v-3' stroke-width='1.6'/%3E\
+%3Cpath d='M119 88c-21-21-32 16 0 7m12-7c21-21 31 16 0 7M118 92q0-6 7-6t7 6q0 6-7 6t-7-6Z' fill='black' fill-opacity='.14'/%3E\
+%3Cpath d='M120 97q-6 10-21 13l6 3-1 6q9-3 14-10m12-12q6 10 21 13l-6 3 1 6q-9-3-14-10' fill='black' fill-opacity='.08'/%3E\
+%3Cpath d='M64 128h119m-134 0h7m134 0h4' stroke-width='2'/%3E\
+%3C/svg%3E");
+}
+.closed-illustration[data-rest-kind="closed"]{
+  --rest-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 248 141' fill='none' stroke='black' stroke-width='2.35' stroke-linejoin='round' stroke-linecap='round'%3E\
+%3Cpath d='M44 128h160m-174 0h6m175 0h10' stroke-width='2'/%3E\
+%3Cpath d='M60 43v85h128V43M68 44v67m112 0V44M69 113h110m-109 7h108' fill='black' fill-opacity='.035'/%3E\
+%3Cpath d='M50 33 63 11q1-3 6-3h110q5 0 6 3l13 22q-1 22-24.7 7-12 13-24.6 0-13 14-24.7 0-12 14-24.7 0-12 14-24.6 0Q53 54 50 33Z' fill='black' fill-opacity='.05'/%3E\
+%3Cpath d='M50 33h148M74.7 40v-7L84 8h20l-4.7 25v7q-12 14-24.6 0ZM124 40V8h20l4.7 25v7Q136 54 124 40Zm49.3 0v-7L164 8h15q5 0 6 3l13 22q-1 22-24.7 7Z' fill='black' fill-opacity='.19'/%3E\
+%3Cpath d='M95 68C86 57 97 48 108 57m31 0c10-10 22 1 14 12' fill='black' fill-opacity='.12'/%3E\
+%3Cpath d='M94 83C90 64 106 53 124 53s33 11 30 30' fill='black' fill-opacity='.06'/%3E\
+%3Cg transform='translate(124 71) scale(.8)'%3E%3Cg fill='black' stroke='none'%3E%3Cellipse cx='-15' cy='0' rx='2.45' ry='3.05'/%3E%3Cellipse cx='15' cy='0' rx='2.45' ry='3.05'/%3E%3C/g%3E\
+%3Cpath d='M-10 8c0-10 21-10 20 1 0 9-20 9-20-1Z' stroke-width='1.6'/%3E\
+%3Cpath d='M-3 5q3-2 6 0-2 6-6 0Z' fill='black' stroke-width='1.4'/%3E\
+%3Cpath d='M0 8v2q-2 3-5 1m5-1q2 3 5 1' stroke-width='1.7'/%3E\
+%3Cpath d='M-22 5l-2 3m7-2-2 3m39-4-2 3m7-2-2 3' stroke-width='1.8' opacity='.55'/%3E%3C/g%3E\
+%3Cpath d='M91 85H82q-4 0-4 4v16q0 4 4 4h84q4 0 4-4V89q0-4-4-4h-9m-17 0h-32' fill='black' fill-opacity='.07'/%3E\
+%3Cpath d='M81 85 70 63m97 22 11-22' stroke-width='1.9'/%3E\
+%3Cpath d='M90 87c0-11 19-11 18-1-1 7-18 8-18 1Zm50-1c0-10 18-10 18 1 0 7-18 6-18-1Z' fill='black' fill-opacity='.07'/%3E\
+%3Cpath d='M96 91v-3m6 3v-3m44 3v-3m6 3v-3' stroke-width='1.5'/%3E\
+%3Cg transform='translate(91 95)' stroke-width='2.3'%3E\
+%3Cpath d='M7 1C-2-5-3 14 7 9m5-9v10h6m4-5c0-7 8-7 8 0s-8 7-8 0ZM41 1C34-3 32 4 38 5s4 8-3 4m19-9h-7v10h7m-7-5h6m6-5v10c12 1 11-11 0-10Z'/%3E\
+%3C/g%3E\
+%3Cpath d='M33 109q-13-7-14-21 13 0 19 14-5-19 5-27 10 10 0 30 4-11 14-12 0 10-11 16m-19 0h26l-4 19H31Z' fill='black' fill-opacity='.10'/%3E\
+%3Cpath d='M29 115h22m-27-78q1 8 9 10-8 1-9 9-2-8-9-9 7-2 9-10Zm191 30q2 9 10 10-9 2-10 10-2-8-10-10 8-2 10-10ZM34 21l-2-6m9 13 6-8m-21 8-8-1M210 37l8-8m-6 18 13-1' stroke-width='2'/%3E\
+%3Cpath d='M199 109h22l-4 19h-14Zm-2 6h25m-13-6c-20-7-13-22-6-14q5 5 6 14 1-14 12-14 2 9-10 14' fill='black' fill-opacity='.09'/%3E\
+%3C/svg%3E");
+}
+.closed-illustration[data-rest-kind="paused"]{
+  --rest-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 248 141' fill='none' stroke='black' stroke-width='2.35' stroke-linejoin='round' stroke-linecap='round'%3E\
+%3Cpath d='M36 126h171m-188 0h9m187 0h8' stroke-width='2'/%3E\
+%3Cpath d='M142 33c2-11 19-11 21 0M152 24v-7m-6 0h12m28 30 5-6M124 41l-4-7'/%3E\
+%3Cpath d='M173 33c13-23 42-1 26 17Z M106 39c-5-20 19-28 27-9Z' fill='black' fill-opacity='.17'/%3E\
+%3Cpath d='M121 114l-4 10q6 4 10 0l5-7m38-1 6 9q6 3 10-1l-5-12' fill='black' fill-opacity='.25'/%3E\
+%3Cpath d='M114 49c18-25 61-24 78 4 23 41-15 84-59 66-10-4-15-10-19-20' fill='black' fill-opacity='.085'/%3E\
+%3Cpath d='M121 60c14-28 56-25 66 5 13 41-38 68-63 35' stroke-width='2'/%3E\
+%3Cpath d='M151 47v6m0 48v6m30-30h-6m-46 0h-3m39-24-2 4m14 5-4 2m3 28-4-3m-5 14-3-5m-29 4 3-4m-3-46 3 5' stroke-width='2.8'/%3E\
+%3Cg fill='black' stroke='none'%3E%3Crect x='139' y='63' height='28' width='8.5' rx='3'/%3E%3Crect x='155' y='63' height='28' width='8.5' rx='3'/%3E%3C/g%3E\
+%3Cpath d='M47 62C38 48 53 36 64 44M93 39c5-11 18-1 14 5' fill='black' fill-opacity='.13'/%3E\
+%3Cpath d='M51 55q-1-8 7-5' stroke-width='1.8'/%3E\
+%3Cpath d='M55 89C34 77 45 48 72 41q4-8 9-8v5q4-6 10-3l-3 4c18-2 33 10 34 27 0 7-3 11-7 14M68 92q10 3 20 0' fill='black' fill-opacity='.065'/%3E\
+%3Cg transform='translate(84 67) rotate(-15)'%3E\
+%3Cpath d='M-21-2q5 8 11 1m20 0q5 8 11-1' stroke-width='2.8'/%3E\
+%3Cpath d='M-10 8c0-10 21-10 20 1 0 9-20 9-20-1Z' stroke-width='1.6'/%3E\
+%3Cpath d='M-3 5q3-2 6 0-2 6-6 0Z' fill='black' stroke-width='1.4'/%3E\
+%3Cpath d='M0 8v2q-2 3-5 1m5-1q2 3 5 1' stroke-width='1.7'/%3E\
+%3Cpath d='M-22 5l-2 3m7-2-2 3m39-4-2 3m7-2-2 3' stroke-width='1.8' opacity='.55'/%3E\
+%3C/g%3E\
+%3Cpath d='M54 89q-10 8-10 20M44 104c-11-6-16 7-7 11l4 1M48 108c-13 0-7 21 6 18 15-4 3-21-6-18ZM61 121q17 6 31 0m3-13c-14 1-7 22 7 18s4-23-7-18Z' fill='black' fill-opacity='.075'/%3E\
+%3Cpath d='M64 111c4-12 20-12 24-1m-34-10c-5-11 14-17 14-5s-10 14-14 5Zm34-6c10-15 32-18 33-6 1 10-20 15-24 19' fill='black' fill-opacity='.1'/%3E\
+%3Cpath d='M116 84l-4 3m7 3-4 2m-65 22q6 2 5 6m42-6q6 1 6 6' stroke-width='1.8'/%3E\
+%3Cpath d='M48 26l8-1-6 9 8-1m0-20 11-2-8 12 12-2M201 16l6-7m4 16 10-4m-5 16 12 1M101 14l-5-8m-5 15-8-5M24 58q1 10 11 12-10 1-11 11-2-10-12-11 10-2 12-12ZM219 85q1 7 9 9-8 1-9 9-2-8-9-9 7-2 9-9Z' stroke-width='2'/%3E\
+%3C/svg%3E");
+}
+.closed-illustration[data-rest-kind="rest"]{
   --rest-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 -2 248 141' fill='none' stroke='black' stroke-width='2.35' stroke-linejoin='round' stroke-linecap='round'%3E\
 %3Cg stroke-width='2'%3E\
 %3Cpath d='M41 33q-3 9-10 11 8 1 10 10 2-9 10-11-8-2-10-10ZM207 70q1 7 8 9-7 2-8 10-2-8-9-10 7-2 9-9Z'/%3E\
@@ -257,18 +340,20 @@
 %3Cpath d='M98 77v-4m6 4v-3m36 5v-4m6 3-.5-3' stroke-width='1.6'/%3E\
 %3Cpath d='m158 42 8 1-9 8 9 .5m0-22 10 2-10 8 9 1.5' stroke-width='2.1' transform='translate(11 -8) rotate(-13 165 40)'/%3E\
 %3C/svg%3E");
+}
+.closed-illustration[data-rest-kind]:not([data-rest-kind="regular"]){
   background:var(--status-closed-text);
   -webkit-mask:var(--rest-mask) center/contain no-repeat;
   mask:var(--rest-mask) center/contain no-repeat;
   pointer-events:none;
 }
-.missing-card .rest-cup{height:137px;flex-basis:137px}
-.matrix-cell-empty .rest-cup{height:88px;max-height:88px;flex-basis:88px}
-.closed-notice .rest-cup+strong{margin-top:3px;text-wrap:balance;overflow-wrap:anywhere}
+.missing-card .closed-illustration:not([data-rest-kind="regular"]){height:137px;flex-basis:137px}
+.matrix-cell-empty .closed-illustration:not([data-rest-kind="regular"]){height:88px;max-height:88px;flex-basis:88px}
+.closed-notice .closed-illustration:not([data-rest-kind="regular"])+strong{margin-top:3px;text-wrap:balance;overflow-wrap:anywhere}
 .closed-notice .rest-detail{margin-top:4px;line-height:1.5;white-space:pre-line;overflow-wrap:anywhere}
 .closed-notice:has(.rest-detail) .closed-main{min-height:auto}
-.date-notices-stack:has(.rest-cup){background:var(--status-closed-background);color:var(--status-closed-text);padding:10px}
-.date-notices-stack>.rest-cup{flex:0 0 70px}
+.date-notices-stack:has(.closed-illustration){background:var(--status-closed-background);color:var(--status-closed-text);padding:10px}
+.date-notices-stack>.closed-illustration{flex:0 0 70px}
 
 /* Enlarged shop portraits form one angled, edge-to-edge horizontal team strip. */
 .hero-logo-collage{right:-2%;top:-20px;width:62%;height:calc(100% + 40px);display:flex;flex-direction:row;align-items:stretch;justify-content:flex-start;gap:0;overflow:hidden;opacity:.50;mask-image:linear-gradient(to right,transparent 0%,#000 10%,#000 95%,transparent 100%)}

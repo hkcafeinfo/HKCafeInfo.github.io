@@ -530,39 +530,59 @@
   }
   // Group only equivalent facts within one shop/day. Keep all evidence in
   // the original records; choose one public citation per distinct message.
-  function closureReason(item) {
+  const restTitles = {regular:"是日公休", rest:"是日休息", closed:"是日休業", paused:"暫停營業"};
+  const restPriority = ["rest", "regular", "closed", "paused", "holiday"];
+  function classifyClosure(item) {
     const title = (item.title || "").normalize("NFKC").replace(/\s/g, "").replace(/[。!]$/, "").replace(/(?:公告|通知|告示)$/, "");
-    if (/^(?:一次性休息日|closed|dayoff)$/i.test(title)) return "";
-    const match = title.match(/^(元旦|冬至|聖誕節?|新年|農曆新年|中秋節?|春節|復活節|端午節|除夕)?(?:是日|本日|今日|本店|全店)?(?:全日|臨時|特別)?(?:休息日?|休業日?|公休日?|店休日?|休店|休館|休市|定休|暫停開放|暫停營業|暫停服務|不營業)(?:一日|一天|全日)?$/);
-    return match ? match[1] || "" : null;
+    const match = title.match(/^(元旦|冬至|聖誕節?|新年|農曆新年|中秋節?|春節|復活節|端午節|除夕|清明節|重陽節|勞動節|國慶日|節日)?(?:是日|本日|今日|本店|全店)?(?:全日|臨時|特別|恆常|恒常|例行)?(休息日?|一次性休息日|休業日?|公休日?|店休日?|休店|休館|休市|定休|暫停開放|暫停營業|暫停服務|不營業|closed|dayoff)(?:一日|一天|全日)?$/i);
+    if (!match) return null;
+    const [, holiday, word] = match;
+    const kind = holiday ? "holiday" : /^暫停/.test(word) ? "paused" :
+      /^(?:公休|定休)/.test(word) ? "regular" : /休息|dayoff/i.test(word) ? "rest" : "closed";
+    return {kind, holiday, qualified:/臨時|特別/.test(title)};
   }
-  function noticeRank(item) {
+  function noticeRank(item, rest) {
     const url = instagram(item.source);
     if (!url) return 0;
     const path = new URL(url).pathname;
     const post = /^\/(?:[\w.]+\/)?(?:p|reel)\/[\w-]+\/?$/.test(path);
-    return (post ? 6 : path.startsWith("/stories/highlights/") ? 4 : 2) + (closureReason(item) ? 1 : 0);
+    return (post ? 6 : path.startsWith("/stories/highlights/") ? 4 : 2) + (rest?.holiday ? 1 : 0);
   }
   function combineClosures(items) {
-    const reasons = new Set(items.map(closureReason).filter(Boolean));
+    // Classify before collapsing equivalent notices. An explicit occasion
+    // survives even when another source has a generic all-day title.
+    const tagged = items.map(item => ({item, rest:classifyClosure(item)}));
+    const reasons = new Set(tagged.map(({rest}) => rest?.holiday).filter(Boolean));
     const groups = new Map();
-    for (const item of items) {
-      const reason = closureReason(item);
-      const key = JSON.stringify(reason === null || (item.detail || "").trim()
-        ? ["notice", item.title?.trim(), (item.detail || "").trim()]
-        : ["closed", reasons.size > 1 ? reason : ""]);
-      if (!groups.has(key)) groups.set(key, {primary:item, holiday:reason});
+    for (const {item, rest} of tagged) {
+      const detail = (item.detail || "").trim();
+      const key = JSON.stringify(!rest || detail || rest.qualified
+        ? ["notice", item.title?.trim(), detail]
+        : ["closed", reasons.size > 1 ? rest.holiday : ""]);
+      const rank = noticeRank(item, rest);
       const group = groups.get(key);
-      if (reason) group.holiday = reason;
-      if (noticeRank(item) > noticeRank(group.primary)) group.primary = item;
+      if (!group) {
+        groups.set(key, {primary:item, rank, rest});
+        continue;
+      }
+      // Prefer the original post over a highlight. At equal rank prefer
+      // the more specific wording, e.g. 暫停開放 over 休業.
+      const specific = rest && restPriority.indexOf(rest.kind) > restPriority.indexOf(group.rest.kind);
+      if (rank > group.rank || (rank === group.rank && specific)) {
+        group.primary = item;
+        group.rank = rank;
+        if (!group.rest?.holiday) group.rest = rest;
+      }
+      if (rest?.holiday) group.rest = rest;
     }
-    return [...groups.values()].map(({primary, holiday}) => {
+    return [...groups.values()].map(({primary, rest}) => {
       const notice = {...primary, source:instagram(primary.source)};
-      if (holiday === null) return notice;
+      if (!rest) return notice;
       const detailed = Boolean(notice.detail?.trim());
       const partial = detailed && /\d{1,2}[:：時點]|半日|上午|下午|晚上|時段|照常營業/.test(notice.detail);
-      const keepTitle = detailed || /臨時|特別/.test(notice.title);
-      return {...notice, closure:true, partial, title:keepTitle ? notice.title : (holiday || "是日") + "休息"};
+      const title = detailed || rest.qualified ? notice.title :
+        rest.holiday ? rest.holiday + "休息" : restTitles[rest.kind];
+      return {...notice, closure:true, restKind:rest.kind, partial, title};
     });
   }
   function dateNoticePlan(shop, date) {
@@ -581,14 +601,16 @@
       const key = new URL(item.source).pathname.replace(/\/$/, "");
       if (!links.has(key)) links.set(key, item);
     }
-    return {closure, hasRest:rows.some(item => item.closure), booking, messages, callouts, sources:[...links.values()]};
+    const restKind = rows.reduce((best, row) =>
+      restPriority.indexOf(row.restKind) > restPriority.indexOf(best) ? row.restKind : best, null);
+    return {closure, restKind, hasRest:Boolean(restKind), booking, messages, callouts, sources:[...links.values()]};
   }
   function dateNoticesView(shop, date) {
-    const {closure, hasRest, booking, messages, callouts, sources} = dateNoticePlan(shop, date);
+    const {closure, restKind, booking, messages, callouts, sources} = dateNoticePlan(shop, date);
     if (closure) return closedNotice(shop, closure);
     const node = document.createElement("div");
     node.className = "date-notices-stack";
-    if (hasRest) node.append(restIllustration());
+    if (restKind) node.append(restIllustration(restKind));
     if (booking) node.append(bookingPlaceholder(shop, date));
     for (const item of [...messages, ...callouts]) node.append(dateNoticeView(item));
     if (sources.length) {
@@ -603,9 +625,10 @@
     const day = new Date(`${date}T12:00:00Z`).getUTCDay();
     return (shop.closed_weekdays || []).includes(day);
   }
-  function restIllustration(announced = true) {
+  function restIllustration(kind = "regular") {
     const illustration = document.createElement("span");
-    illustration.className = announced ? "closed-illustration rest-cup" : "closed-illustration";
+    illustration.className = "closed-illustration";
+    illustration.dataset.restKind = kind;
     illustration.setAttribute("aria-hidden", "true");
     return illustration;
   }
@@ -616,7 +639,7 @@
     main.className = "closed-main";
     const title = document.createElement("strong");
     title.textContent = closure?.title || "是日公休";
-    main.append(restIllustration(Boolean(closure)), title);
+    main.append(restIllustration(closure?.restKind), title);
     if (closure?.detail?.trim()) {
       const detail = document.createElement("small");
       detail.className = "rest-detail";

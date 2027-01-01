@@ -386,10 +386,13 @@
     const column = header.children[Math.min(header.children.length - 1, Math.floor((viewport.scrollLeft + 1) / width) + 1)];
     const top = controlsBottom() + header.getBoundingClientRect().height;
     let lo = 0, hi = rows.length;
-    while (lo < hi) { const mid = (lo + hi) >> 1; if (rows[mid].getBoundingClientRect().bottom <= top) lo = mid + 1; else hi = mid; }
+    // scrollY rounds to CSS pixels; a subpixel sliver is not a visible row.
+    while (lo < hi) { const mid = (lo + hi) >> 1; if (rows[mid].getBoundingClientRect().bottom <= top + 1) lo = mid + 1; else hi = mid; }
     const row = rows[Math.min(lo, rows.length - 1)];
-    return { axis: state.across, intent: scrollIntent, date: state.across === "dates" ? column.dataset.date : row.dataset.date,
-      shop: state.across === "dates" ? row.dataset.shop : column.dataset.shop,
+    // The old table stays connected while a new orientation is built.
+    const axis = column.dataset.date ? "dates" : "shops";
+    return { axis, intent: scrollIntent, date: axis === "dates" ? column.dataset.date : row.dataset.date,
+      shop: axis === "dates" ? row.dataset.shop : column.dataset.shop,
       columnOffset: column.getBoundingClientRect().left - viewport.getBoundingClientRect().left - viewport.clientLeft - header.firstElementChild.getBoundingClientRect().width,
       rowTop: row.getBoundingClientRect().top };
   }
@@ -401,7 +404,10 @@
     const column = [...header.children].find(node => node.dataset[horizontal] === position[horizontal]);
     const row = [...matrix.children].find(node => node.dataset[vertical] === position[vertical]);
     if (column) viewport.scrollLeft += column.getBoundingClientRect().left - viewport.getBoundingClientRect().left - viewport.clientLeft - header.firstElementChild.getBoundingClientRect().width - position.columnOffset;
-    if (row) window.scrollTo({ top: window.scrollY + row.getBoundingClientRect().top - position.rowTop, behavior: "instant" });
+    if (row) {
+      const top = position.rowTop ?? (controlsBottom() + header.getBoundingClientRect().height);
+      window.scrollTo({ top: window.scrollY + row.getBoundingClientRect().top - top, behavior: "instant" });
+    }
     updateSticky(); persist();
   }
   function constrainRangePosition(position) {
@@ -416,7 +422,7 @@
     // If the user moved meanwhile, carry their latest position into the swap.
     if (position && position.intent !== scrollIntent) {
       const latest = capturePosition();
-      if (latest) { Object.assign(position, latest); constrainRangePosition(position); }
+      if (latest) { Object.assign(position, orientPosition(latest, state.across)); constrainRangePosition(position); }
     }
     HKCILoading.clear(matrix);
     matrix.style.setProperty("--columns", String(columns));
@@ -892,15 +898,26 @@
       window.setTimeout(() => target.classList.remove("matrix-cell-focused"), 1800);
     });
   }
+  function orientPosition(position, axis) {
+    if (!position || position.axis === axis) return position;
+    // Pixel offsets belong to the previous axes. Align the same logical
+    // cell below the new header once its height is known.
+    return { ...position, axis, columnOffset: 0, rowTop: null };
+  }
   function setAcross(value) {
+    if (value === state.across) return;
+    const position = orientPosition(capturePosition(), value);
     state.across = value;
-    focusTodayOnNextRender = value === "dates";
+    focusTodayOnNextRender = !position && value === "dates";
+    if (position?.date && position.date !== document.querySelector('[data-date-control="matrix"] input[type=date]')?.value) {
+      window.dispatchEvent(new CustomEvent("hkcafeinfo:card-range-change", {detail:{date:position.date}}));
+    }
     persist();
     for (const [id, active] of [["dates-across", value === "dates"], ["shops-across", value === "shops"]]) {
       $(id).classList.toggle("active", active);
       $(id).setAttribute("aria-pressed", String(active));
     }
-    render();
+    render(position);
   }
   async function selectDate(value) {
     state.person = null; state.search = ""; state.focusTarget = null;

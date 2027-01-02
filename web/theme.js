@@ -1,8 +1,8 @@
 /* Six saved site themes. Each occupies two calendar months in Hong Kong. */
 (() => {
   'use strict';
-  // 琥珀茶屋 → 藤色 → skyblue → firebrick → 月光紫 → 焙茶奶油
-  const themes = ['amber', 'fuji', 'skyblue', 'firebrick', 'moonlight', 'hojicha'];
+  // 琥珀茶屋 → 抹茶綠 → skyblue → firebrick → 珊瑚粉 → 焙茶奶油
+  const themes = ['amber', 'matcha', 'skyblue', 'firebrick', 'coral', 'hojicha'];
   function themeForHKDate(year, month) {
     const elapsedMonths = (year - 2026) * 12 + month - 11;
     const period = Math.max(0, Math.floor(elapsedMonths / 2));

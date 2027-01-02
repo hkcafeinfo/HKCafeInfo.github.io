@@ -21,11 +21,11 @@
 }
 /* Status meanings stay consistent across themes; configure them here. */
 :root {
-  --status-closed-background:#fbf8f1;
-  --status-closed-border:#eee9de;
-  --status-closed-text:#554438;
-  --status-closed-muted:#756754;
-  --status-closed-link:#82735f;
+  --status-closed-background:var(--theme-soft);
+  --status-closed-border:var(--theme-line);
+  --status-closed-text:var(--theme-dark);
+  --status-closed-muted:var(--theme-muted);
+  --status-closed-link:var(--theme-main);
   --status-cancelled-text:#b13e4c;
   --status-absent-text:#a33d53;
   --status-absent-background:#f8e2e7;

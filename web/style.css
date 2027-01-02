@@ -1057,7 +1057,9 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 .matrix-cell.booking-cell {
   display: flex;
   align-self: stretch;
-  padding-block: 10px;
+  padding: 0;
+  overflow: hidden;
+  background: var(--status-closed-background);
 }
 .booking-placeholder {
   min-height: 120px;
@@ -1101,9 +1103,9 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 
 /* Only the empty, single-shift private booking placeholder in the matrix. */
 .matrix-cell.booking-cell > .booking-placeholder:only-child {
-  background-color:var(--ui-soft);
-  border-radius:9px;
-  color:var(--ui-primary-strong);
+  background-color:var(--status-closed-background);
+  border-radius:0;
+  color:var(--status-closed-text);
   width:100%;
 }
 .matrix-cell.booking-cell > .booking-placeholder:only-child::before {

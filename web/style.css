@@ -1098,3 +1098,22 @@ body[data-view="events"] .content-main .view-controls .global-search{display:non
 }
 .roster-card > .private-booking-callout ~ .card-foot { margin-top: 12px; }
 .booking-placeholder:not(:only-child) { padding-block: 10px; }
+
+/* Only the empty, single-shift private booking placeholder in the matrix. */
+.matrix-cell.booking-cell > .booking-placeholder:only-child {
+  background-color:var(--ui-soft);
+  border-radius:9px;
+  color:var(--ui-primary-strong);
+  width:100%;
+}
+.matrix-cell.booking-cell > .booking-placeholder:only-child::before {
+  content:"";
+  display:block;
+  flex:none;
+  width:min(126px,95%);
+  height:64px;
+  background-color:var(--ui-primary);
+  --booking-art:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 144 76'%3E%3Cg stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round' fill='none'%3E%3Cpath d='M12 65h120M21 69h13m76 0h11M29 63l10-42q.7-3 4-3h51l-10 45zM94 18l11 44H85M91 54h11'/%3E%3Cpath d='M38 57l7-33h41l-7 33z' stroke-dasharray='2 4' opacity='.6'/%3E%3Cpath d='M61 51C56 46 47 41 50 35q4-7 12 0q9-7 12 0c2 6-8 13-13 16Z' fill='black'/%3E%3Cpath d='M104 42h23q0 16-8 19h-8q-6-4-7-19Zm23 3q12-2 7 6q-2 4-9 4m-21 6h26m-19-25c5-5-5-6 0-11m7 11c6-6-4-7 1-13M18 21q0 10-8 10q8 0 8 10q0-10 8-10q-8 0-8-10ZM77 4v8m-4-4h8M23 49v6m-3-3h6'/%3E%3C/g%3E%3C/svg%3E");
+  -webkit-mask:var(--booking-art) center / contain no-repeat;
+  mask:var(--booking-art) center / contain no-repeat;
+}
